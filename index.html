@@ -432,6 +432,108 @@ body{
 .result-grid b{display:block;font-size:20px;font-weight:900;color:#0d6d8a;}
 .result-grid span{font-size:11px;color:#8aa9b3;font-weight:700;}
 
+/* ================= 小鱼装扮（帽子） ================= */
+.hat{
+  position:absolute;left:50%;top:4px;transform:translate(-50%,-90%) rotate(-6deg);
+  font-size:30px;line-height:1;pointer-events:none;display:none;
+  filter:drop-shadow(0 3px 3px rgba(0,60,80,.28));
+}
+.hat.on{display:block;}
+
+/* ================= 鱼窝 / 每日面板 ================= */
+.coin-chip{
+  display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:11.5px;
+  color:#8a6a12;background:#fff7de;border-radius:10px;padding:3px 7px;
+  box-shadow:inset 0 0 0 1px #ffe6a8;white-space:nowrap;
+}
+.home{
+  position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
+  background:rgba(10,56,74,.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  padding:14px;
+}
+.home.on{display:flex;}
+.home-card{
+  width:min(720px,94vw);max-height:88vh;overflow-y:auto;
+  background:linear-gradient(180deg,#ffffff,#f6fdff);
+  border-radius:22px;padding:16px 18px 18px;
+  box-shadow:0 30px 60px -22px rgba(8,50,70,.65);
+}
+.home-head{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.home-title{font-size:18px;font-weight:900;color:#0d6d8a;display:flex;align-items:center;gap:7px;}
+.home-close{
+  border:none;background:#eaf6fa;color:#0d6d8a;font-weight:800;
+  width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:15px;
+}
+.home-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;}
+.hstat{
+  background:#fff;border-radius:14px;padding:9px 11px;
+  box-shadow:inset 0 0 0 1px #e2f1f6;text-align:center;
+}
+@media(max-width:520px){
+  .home-stats{grid-template-columns:repeat(2,1fr);}
+  .home-card{padding:14px 14px 16px;}
+}
+.hstat b{display:block;font-size:19px;font-weight:900;color:#0d6d8a;}
+.hstat span{font-size:11px;font-weight:700;color:#8aa9b3;}
+.home-mod{
+  margin-top:12px;background:#f2f9ff;border-radius:14px;padding:10px 12px;
+  display:flex;align-items:center;gap:10px;box-shadow:inset 0 0 0 1px #dceaf7;
+}
+.home-mod .m-ico{font-size:22px;}
+.home-mod b{color:#2f6f9e;font-size:13px;}
+.home-mod p{margin:2px 0 0;font-size:11.5px;color:#6f96aa;font-weight:600;}
+.home-sec{margin-top:14px;}
+.home-sec h4{
+  margin:0 0 8px;font-size:12.5px;color:#0d6d8a;font-weight:900;
+  display:flex;align-items:center;gap:6px;
+}
+.home-sec h4 span{font-size:10.5px;color:#9dbcc7;font-weight:700;}
+.task{
+  display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;
+  padding:9px 12px;margin-bottom:7px;box-shadow:inset 0 0 0 1px #e6f2f7;
+}
+.task .t-main{flex:1;min-width:0;}
+.task .t-name{font-size:12.5px;font-weight:800;color:#295a6b;}
+.task .t-bar{height:5px;border-radius:5px;background:#eaf3f6;margin-top:5px;overflow:hidden;}
+.task .t-bar i{display:block;height:100%;background:linear-gradient(90deg,#6fd6ea,#37b0cd);}
+.task .t-num{font-size:10.5px;color:#8fb0bb;font-weight:700;margin-top:3px;}
+.task .t-btn{
+  border:none;border-radius:11px;padding:7px 12px;font-size:11.5px;font-weight:800;
+  background:#eaf6fa;color:#8aa9b3;cursor:pointer;white-space:nowrap;
+}
+.task .t-btn.can{background:linear-gradient(160deg,#ffd469,#f7a92b);color:#7a4a00;box-shadow:0 6px 12px -8px rgba(247,169,43,.9);}
+.task .t-btn.done{background:#e7f7ee;color:#2f9e63;}
+.ach-grid{display:flex;flex-wrap:wrap;gap:7px;}
+.ach{
+  width:104px;background:#fff;border-radius:13px;padding:8px 9px;text-align:center;
+  box-shadow:inset 0 0 0 1px #e6f2f7;
+}
+.ach.on{background:#f4fff8;box-shadow:inset 0 0 0 1px #cdeedd;}
+.ach .a-ico{font-size:19px;}
+.ach .a-name{font-size:11px;font-weight:800;color:#2b5d6e;margin-top:2px;}
+.ach .a-desc{font-size:9.5px;color:#9ab7c1;font-weight:600;line-height:1.3;}
+.ach:not(.on) .a-ico{filter:grayscale(1);opacity:.55;}
+.skin-grid{display:flex;flex-wrap:wrap;gap:8px;}
+.skin{
+  width:112px;background:#fff;border-radius:14px;padding:9px;text-align:center;
+  box-shadow:inset 0 0 0 1px #e6f2f7;
+}
+.skin .s-emo{font-size:24px;line-height:1.2;}
+.skin .s-name{font-size:11.5px;font-weight:800;color:#2b5d6e;}
+.skin button{
+  margin-top:6px;width:100%;border:none;border-radius:10px;padding:6px 0;
+  font-size:11px;font-weight:800;cursor:pointer;background:#eaf6fa;color:#37829a;
+}
+.skin button.buy{background:linear-gradient(160deg,#ffe08a,#f6b53a);color:#7a4a00;}
+.skin button.on{background:#e7f7ee;color:#2f9e63;}
+.skin button:disabled{background:#f1f5f7;color:#a9c0c8;}
+.home-tip{margin-top:12px;font-size:11px;color:#9dbcc7;font-weight:600;line-height:1.6;}
+.btn.icon{position:relative;}
+.btn.icon.badge::after{
+  content:'';position:absolute;top:-1px;right:-1px;width:8px;height:8px;border-radius:50%;
+  background:#ff5f6b;box-shadow:0 0 0 2px #fff;
+}
+
 /* ================= 小屏适配 ================= */
 @media (max-width:760px){
   .app{flex-direction:column-reverse;gap:8px;padding:8px;}
@@ -550,6 +652,7 @@ body{
           <circle cx="88" cy="72" r="3" style="fill:#fff;opacity:.35"/>
         </svg>
       </div>
+      <div class="hat" id="hat"></div>
     </div>
 
     <!-- 机关鱼：要用手势才吃的高级鱼 -->
@@ -594,7 +697,8 @@ body{
       <div class="ov-desc" id="ovDesc">
         把鼠标（或手指）当手，去<b>摸摸这条小鱼</b>。它有点机灵，手一靠近就会躲开。<br>
         每摸到一下有分，攒够<b>本阶段指标</b>就过关，小鱼会换一种颜色。<br>
-        第 4 关起会游来一条<b>机关鱼</b>（蓝色那条），戳它没用，得照着它头顶的手势来一刀。
+        第 4 关起会游来一条<b>机关鱼</b>（蓝色那条），戳它没用，得照着它头顶的手势来一刀。<br>
+        右侧 <b>🏠 鱼窝</b>里每天有<b>每日任务、成就和小鱼皮肤</b>，攒贝壳币天天来盘。
       </div>
       <div class="rules" id="ovRules">
         <span class="rule">🎨 红橙黄绿青蓝紫 → 粉白金华彩</span>
@@ -651,10 +755,17 @@ body{
     </div>
 
     <div class="btns">
+      <span class="coin-chip" id="coinChip">🪙 0</span>
+      <button class="btn icon" id="btnHome" title="鱼窝">🏠</button>
       <button class="btn icon" id="btnSound" title="音效">🔊</button>
       <button class="btn primary" id="btnRestart">重新摸</button>
     </div>
   </aside>
+</div>
+
+<!-- ===== 鱼窝（每日内容） ===== -->
+<div class="home" id="home">
+  <div class="home-card" id="homeCard"></div>
 </div>
 
 <script>
@@ -694,6 +805,10 @@ const BUFFS = [
 ];
 const BASE_TIME = 16;           // 限时模式第一阶段秒数
 const TIME_STEP = 2.4;          // 每阶段加时
+/* 限时长度（今日「宽松」词条每关多 4 秒） */
+function timeLimitFor(stage){
+  return BASE_TIME + stage * TIME_STEP + (modOn('chill') ? 4 : 0);
+}
 
 /* ---------- 台词（正常语气，别太黏人） ---------- */
 const LINES = [
@@ -740,6 +855,11 @@ const statCombo = document.getElementById('statCombo');
 const modeTag = document.getElementById('modeTag');
 const btnSound = document.getElementById('btnSound');
 const btnRestart = document.getElementById('btnRestart');
+const btnHome = document.getElementById('btnHome');
+const coinChip = document.getElementById('coinChip');
+const hatEl = document.getElementById('hat');
+const homeEl = document.getElementById('home');
+const homeCard = document.getElementById('homeCard');
 const bossEl = document.getElementById('boss');
 const bossSvg = document.getElementById('bossSvg');
 const bossTag = document.getElementById('bossTag');
@@ -772,6 +892,332 @@ const G = {
   soundOn: true
 };
 
+/* ======================================================
+   存档 / 每日内容
+   ====================================================== */
+const SAVE_KEY = 'moyu-save-v1';
+
+const SKINS = [
+  {id:'plain',  name:'原色',      hat:'',    price:0},
+  {id:'cap',    name:'小黄帽',    hat:'🧢',  price:60},
+  {id:'flower', name:'头上花',    hat:'🌸',  price:90},
+  {id:'crown',  name:'小皇冠',    hat:'👑',  price:140},
+  {id:'clover', name:'四叶草',    hat:'🍀',  price:180},
+  {id:'shades', name:'摸鱼墨镜',  hat:'🕶️', price:240},
+  {id:'gem',    name:'蓝宝石',    hat:'💎',  price:320}
+];
+
+const ACHS = [
+  {id:'first',   icon:'🐣', name:'第一次摸鱼', desc:'摸到第一条小鱼',   check:()=> SAVE.stats.touches >= 1},
+  {id:'combo20', icon:'🔥', name:'手速不错',   desc:'单次连摸 20 下',   check:()=> SAVE.stats.maxCombo >= 20},
+  {id:'boss1',   icon:'🗡️', name:'第一刀',     desc:'斩掉 1 条机关鱼',  check:()=> SAVE.stats.bossKO >= 1},
+  {id:'boss10',  icon:'⚔️', name:'机关克星',   desc:'累计斩 10 条',     check:()=> SAVE.stats.bossKO >= 10},
+  {id:'clear1',  icon:'🏆', name:'摸鱼通关',   desc:'通关一次 11 关',   check:()=> SAVE.stats.clears >= 1},
+  {id:'stage11', icon:'🌈', name:'见过彩虹',   desc:'打到第 11 关',     check:()=> SAVE.bestStage >= 10},
+  {id:'streak3', icon:'📅', name:'连摸三天',   desc:'连着来玩三天',     check:()=> SAVE.streak >= 3},
+  {id:'streak7', icon:'🗓️', name:'连摸一周',   desc:'连着来玩七天',     check:()=> SAVE.streak >= 7},
+  {id:'rich',    icon:'💰', name:'小有积蓄',   desc:'累计赚到 150 币',  check:()=> SAVE.stats.coinsEarned >= 150}
+];
+
+const MODS = [
+  {id:'coinrain', icon:'🪙', name:'金币雨',     desc:'每摸 3 下就掉一颗金币'},
+  {id:'bigfish',  icon:'🐟', name:'机关鱼多多', desc:'每关会来两条机关鱼'},
+  {id:'chill',    icon:'⏱', name:'今日宽松',    desc:'限时模式每关多 4 秒'},
+  {id:'slippery', icon:'🫧', name:'手滑日',      desc:'判定圈再放大 15%，更好摸'},
+  {id:'lazy',     icon:'😴', name:'懒鱼日',      desc:'小鱼游速 -12%，慢慢来'}
+];
+
+const TASK_POOL = [
+  {stat:'touches',  label:'摸鱼 {n} 下',       n:[30,45,60],  coin:25},
+  {stat:'bossKO',   label:'斩机关鱼 {n} 条',   n:[1,2,3],     coin:35},
+  {stat:'bestRun',  label:'一局拿到 {n} 分',   n:[120,220,360], coin:40},
+  {stat:'maxCombo', label:'连摸 {n} 下',       n:[15,25,35],  coin:30},
+  {stat:'bestStage',label:'一局过 {n} 关',     n:[3,5,7],     coin:45}
+];
+
+function pad2(n){ return String(n).padStart(2, '0'); }
+function dateOf(off){
+  const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() + (off||0));
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+}
+function todayStr(){ return dateOf(0); }
+
+function hashStr(s){
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function freshSave(){
+  return {
+    v: 1, coins: 0, streak: 0, lastPlay: '', bestScore: 0, bestStage: 0,
+    stats: {touches:0, bossKO:0, maxCombo:0, clears:0, coinsEarned:0},
+    today: {date:'', touches:0, bossKO:0, maxCombo:0, bestRun:0, bestStage:0},
+    tasks: {date:'', list:[]},
+    ach: {}, skins: {owned:['plain'], equipped:'plain'}
+  };
+}
+function loadSave(){
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return freshSave();
+    const s = JSON.parse(raw);
+    const base = freshSave();
+    return Object.assign(base, s, {
+      stats: Object.assign(base.stats, s.stats || {}),
+      today: Object.assign(base.today, s.today || {}),
+      tasks: Object.assign(base.tasks, s.tasks || {}),
+      skins: Object.assign(base.skins, s.skins || {})
+    });
+  } catch(e){ return freshSave(); }
+}
+let SAVE = loadSave();
+
+let saveTimer = 0;
+function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch(e){} }
+function persistSoon(){ clearTimeout(saveTimer); saveTimer = setTimeout(persist, 900); }
+
+function makeTasks(date){
+  const r = mulberry32(hashStr('task:' + date));
+  const pool = TASK_POOL.slice();
+  const out = [];
+  for (let i = 0; i < 3 && pool.length; i++){
+    const t = pool.splice(Math.floor(r() * pool.length), 1)[0];
+    const n = t.n[Math.min(t.n.length - 1, Math.floor(r() * t.n.length))];
+    out.push({
+      id: t.stat + '_' + n, stat: t.stat, target: n,
+      label: t.label.replace('{n}', n), coin: t.coin, claimed: false
+    });
+  }
+  return out;
+}
+function rollDay(){
+  const today = todayStr();
+  if (SAVE.today.date !== today){
+    SAVE.today = {date: today, touches:0, bossKO:0, maxCombo:0, bestRun:0, bestStage:0};
+  }
+  if (SAVE.tasks.date !== today){
+    SAVE.tasks = {date: today, list: makeTasks(today)};
+  }
+  persistSoon();
+}
+function modOfDay(){
+  const r = mulberry32(hashStr('mod:' + todayStr()));
+  return MODS[Math.floor(r() * MODS.length)];
+}
+const MOD = modOfDay();
+function modOn(id){ return MOD.id === id; }
+
+function taskProg(t){
+  const map = {
+    touches: SAVE.today.touches, bossKO: SAVE.today.bossKO,
+    maxCombo: SAVE.today.maxCombo, bestRun: SAVE.today.bestRun,
+    bestStage: SAVE.today.bestStage
+  };
+  return Math.min(t.target, map[t.stat] || 0);
+}
+function taskDone(t){ return taskProg(t) >= t.target; }
+
+function updateCoinChip(){
+  if (coinChip) coinChip.textContent = '🪙 ' + SAVE.coins;
+  updateHomeBadge();
+}
+function updateHomeBadge(){
+  if (!btnHome) return;
+  const any = SAVE.tasks.list && SAVE.tasks.list.some(t => !t.claimed && taskDone(t));
+  btnHome.classList.toggle('badge', !!any);
+}
+function addCoin(n, x, y){
+  SAVE.coins += n;
+  SAVE.stats.coinsEarned += n;
+  if (x !== undefined && typeof popScore === 'function') popScore(x, y, '🪙 +' + n);
+  updateCoinChip();
+  persistSoon();
+  checkAch();
+}
+function checkAch(){
+  let got = false;
+  ACHS.forEach(a => {
+    if (!SAVE.ach[a.id] && a.check()){
+      SAVE.ach[a.id] = todayStr();
+      SAVE.coins += 20;
+      SAVE.stats.coinsEarned += 20;
+      got = true;
+      setTimeout(() => banner(`🏅 成就解锁：${a.name} <b style="color:#2fbf8f">+20 🪙</b>`, 1700), 200);
+    }
+  });
+  if (got){ updateCoinChip(); persistSoon(); }
+}
+function applySkin(){
+  const s = SKINS.find(x => x.id === SAVE.skins.equipped) || SKINS[0];
+  if (!hatEl) return;
+  hatEl.textContent = s.hat || '';
+  hatEl.classList.toggle('on', !!s.hat);
+}
+
+/* 游玩事件 → 日常进度 */
+function trackPet(){
+  SAVE.stats.touches += 1;
+  SAVE.today.touches += 1;
+  SAVE.stats.maxCombo = Math.max(SAVE.stats.maxCombo, G.combo);
+  SAVE.today.maxCombo = Math.max(SAVE.today.maxCombo, G.combo);
+  persistSoon();
+  checkAch();
+}
+function trackBoss(){
+  SAVE.stats.bossKO += 1;
+  SAVE.today.bossKO += 1;
+  addCoin(2);
+}
+function trackStage(){
+  const st = G.stage;
+  if (st > SAVE.bestStage){ SAVE.bestStage = st; }
+  if (st > SAVE.today.bestStage){ SAVE.today.bestStage = st; }
+  addCoin(3);
+}
+function trackRunEnd(){
+  SAVE.today.bestRun = Math.max(SAVE.today.bestRun, G.score);
+  SAVE.bestScore = Math.max(SAVE.bestScore, G.score);
+  persist();
+}
+function trackClear(){
+  SAVE.stats.clears += 1;
+  addCoin(20);
+}
+function dailyGift(){
+  const today = todayStr();
+  if (SAVE.lastPlay === today) return false;
+  SAVE.streak = (SAVE.lastPlay === dateOf(-1)) ? SAVE.streak + 1 : 1;
+  SAVE.lastPlay = today;
+  const gift = 8 + Math.min(SAVE.streak, 7) * 2;
+  SAVE.coins += gift;
+  SAVE.stats.coinsEarned += gift;
+  updateCoinChip();
+  persist();
+  checkAch();
+  setTimeout(()=> banner(`📅 连摸第 ${SAVE.streak} 天 <b style="color:#f0a72b">+${gift} 🪙</b>`, 2000), 2600);
+  return true;
+}
+
+/* ---------- 鱼窝面板 ---------- */
+function renderHome(){
+  rollDay();
+  const mod = MOD;
+  const tasks = SAVE.tasks.list.map(t => {
+    const p = taskProg(t), done = p >= t.target;
+    const btn = t.claimed
+      ? `<button class="t-btn done" disabled>已领</button>`
+      : (done ? `<button class="t-btn can" data-claim="${t.id}">领 ${t.coin}🪙</button>`
+              : `<button class="t-btn" disabled>${t.coin}🪙</button>`);
+    return `<div class="task">
+      <div class="t-main">
+        <div class="t-name">${t.label}</div>
+        <div class="t-bar"><i style="width:${Math.round(p / t.target * 100)}%"></i></div>
+        <div class="t-num">${p} / ${t.target}</div>
+      </div>${btn}</div>`;
+  }).join('');
+
+  const achs = ACHS.map(a => `<div class="ach ${SAVE.ach[a.id] ? 'on' : ''}">
+      <div class="a-ico">${a.icon}</div>
+      <div class="a-name">${a.name}</div>
+      <div class="a-desc">${SAVE.ach[a.id] ? '已解锁' : a.desc}</div></div>`).join('');
+
+  const skins = SKINS.map(s => {
+    const owned = SAVE.skins.owned.indexOf(s.id) >= 0;
+    const eq = SAVE.skins.equipped === s.id;
+    const btn = eq ? `<button class="on" disabled>在用</button>`
+      : owned ? `<button data-equip="${s.id}">换上</button>`
+      : `<button class="buy" data-buy="${s.id}">${s.price} 🪙</button>`;
+    return `<div class="skin"><div class="s-emo">${s.hat || '🐟'}</div>
+      <div class="s-name">${s.name}</div>${btn}</div>`;
+  }).join('');
+
+  homeCard.innerHTML = `
+    <div class="home-head">
+      <div class="home-title">🏠 我的鱼窝</div>
+      <button class="home-close" id="homeClose">✕</button>
+    </div>
+    <div class="home-stats">
+      <div class="hstat"><b>${SAVE.coins}</b><span>贝壳币</span></div>
+      <div class="hstat"><b>${SAVE.streak} 天</b><span>连着摸鱼</span></div>
+      <div class="hstat"><b>${SAVE.bestScore}</b><span>最高分</span></div>
+      <div class="hstat"><b>${SAVE.stats.bossKO}</b><span>累计斩鱼</span></div>
+    </div>
+    <div class="home-mod">
+      <div class="m-ico">${mod.icon}</div>
+      <div><b>今日词条 · ${mod.name}</b><p>${mod.desc}（每天换一次，大家今天都一样）</p></div>
+    </div>
+    <div class="home-sec">
+      <h4>今日任务 <span>每天 0 点刷新，完成领贝壳币</span></h4>
+      ${tasks}
+    </div>
+    <div class="home-sec">
+      <h4>成就 <span>${Object.keys(SAVE.ach).length} / ${ACHS.length}</span></h4>
+      <div class="ach-grid">${achs}</div>
+    </div>
+    <div class="home-sec">
+      <h4>小鱼皮肤 <span>攒币慢慢解锁</span></h4>
+      <div class="skin-grid">${skins}</div>
+    </div>
+    <div class="home-tip">贝壳币怎么来：通关一关 +3、斩机关鱼 +2、每日首玩 +8 起、完成任务、解锁成就各 +20~45。存档在本地，换设备不通用。</div>
+  `;
+}
+function openHome(){
+  rollDay();
+  renderHome();
+  updateHomeBadge();
+  homeEl.classList.add('on');
+  if (G.playing) G.paused = true;
+  P.down = false; PATH.down = false;
+  sfxClick();
+}
+function closeHome(){
+  homeEl.classList.remove('on');
+  if (G.playing && overlayHidden()) G.paused = false;
+}
+homeEl.addEventListener('click', e => {
+  if (e.target === homeEl){ closeHome(); return; }
+  const el = e.target;
+  if (el.id === 'homeClose'){ closeHome(); return; }
+  const claimId = el.getAttribute && el.getAttribute('data-claim');
+  if (claimId){
+    const t = SAVE.tasks.list.find(x => x.id === claimId);
+    if (t && !t.claimed && taskDone(t)){
+      t.claimed = true;
+      addCoin(t.coin);
+      renderHome();
+      sfxLevelUp();
+    }
+    return;
+  }
+  const buyId = el.getAttribute && el.getAttribute('data-buy');
+  if (buyId){
+    const s = SKINS.find(x => x.id === buyId);
+    if (s && SAVE.coins >= s.price && SAVE.skins.owned.indexOf(s.id) < 0){
+      SAVE.coins -= s.price;
+      SAVE.skins.owned.push(s.id);
+      SAVE.skins.equipped = s.id;
+      persist(); updateCoinChip(); applySkin(); renderHome();
+      sfxLevelUp();
+    }
+    return;
+  }
+  const eqId = el.getAttribute && el.getAttribute('data-equip');
+  if (eqId){
+    SAVE.skins.equipped = eqId;
+    persist(); applySkin(); renderHome();
+    sfxClick();
+  }
+});
+btnHome.addEventListener('click', openHome);
+
 /* ---------- 鱼的位置状态 ---------- */
 const F = {
   x: 0, y: 0, tx: 0, ty: 0, tmr: 0,
@@ -780,10 +1226,11 @@ const F = {
   panicUntil: 0,                                   // 受惊加速
   blinkUntil: 0, blinkNext: 1.2,                   // 隐身
   freezeUntil: 0, wakeAt: 0, feignCD: 0,           // 装死
-  petUntil: 0,                                      // 刚被摸到，短暂黏手一点
+  petUntil: 0,                                     // 刚被摸到，短暂黏手一点
   tiredUntil: 0,                                    // 连着被扑空，累了慢下来
   sleepUntil: 0, sleepNext: 2.5,                   // 打瞌睡
-  tpNext: 3                                // 闪现
+  tpNext: 3,                                       // 闪现
+  perPet: 0                                        // 本关已摸次数（金币鱼用）
 };
 let W = 0, H = 0;
 
@@ -901,7 +1348,7 @@ function measure(){
   const base = Math.min(Math.max(Math.min(W,H)*0.42, 118), 200);
   F.w = Math.round(base);
   fishEl.style.width = F.w + 'px';
-  F.hitR = Math.round(F.w * 0.52);   // 判定圈放宽一点，摸起来更顺
+  F.hitR = Math.round(F.w * 0.52 * (modOn('slippery') ? 1.15 : 1));   // 判定圈放宽一点，摸起来更顺
 }
 function clampFish(){
   const m = F.hitR * 0.9;
@@ -931,9 +1378,10 @@ function renderFish(){
 function tune(){
   const i = G.stage;
   const sc = Math.min(1, Math.max(0.62, W / 620));   // 小屏按比例放慢，才摸得到
+  const slow = modOn('lazy') ? 0.88 : 1;             // 懒鱼日：整体慢一点
   return {
-    wander: (26 + i*4.5) * sc,         // 平时游速
-    flee:   (94 + i*9) * sc,           // 被吓到时的速度
+    wander: (26 + i*4.5) * sc * slow,         // 平时游速
+    flee:   (94 + i*9) * sc * slow,           // 被吓到时的速度
     radius: (72 + i*3.5) * (i >= 2 ? 1.12 : 1),       // 感知半径（黄鱼起略大）
     jitter: 0.9 + i*0.12,
     dash:   i >= 3,                    // 绿：闪避冲刺
@@ -1216,6 +1664,7 @@ function petFish(){
   G.miss = 0;
 
   sfxTouch();
+  trackPet();
   fishEl.classList.add('happy');
   clearTimeout(petFish._t);
   petFish._t = setTimeout(()=> fishEl.classList.remove('happy'), 380);
@@ -1231,10 +1680,18 @@ function petFish(){
     G.score += 2;
     popScore(P.x + 16, P.y - 30, '💤 +2');
   }
-  /* 金鱼：每摸 5 下掉一颗金币，额外 +10 分 */
-  if (G.stage >= 9 && G.touches % 5 === 0){
-    G.score += 10;
-    coinFx(P.x, P.y);
+  /* 金鱼：掉金币（今日「金币雨」词条时每 3 下就掉一颗） */
+  const coinStep = modOn('coinrain') ? 3 : 5;
+  if (G.stage >= 9 || modOn('coinrain')){
+    if (G.touches % coinStep === 0){
+      G.score += 10;
+      coinFx(P.x, P.y);
+      SAVE.coins += 1;
+      SAVE.stats.coinsEarned += 1;
+      updateCoinChip();
+      persistSoon();
+      checkAch();
+    }
   }
   /* 粉鱼：偶尔装死半秒（有冷却，不会连着装） */
   if (G.stage >= 7 && tGlobal >= F.freezeUntil && tGlobal >= F.feignCD && Math.random() < 0.55){
@@ -1377,6 +1834,7 @@ function levelUp(){
   sfxLevelUp();
   refreshDots();
   renderBuff();
+  trackStage();
 
   // 变色特效
   banner(`✨ 变色啦 ✨<br>${fromC.fishName} → <b style="color:${toC.main}">${toC.fishName}</b><br><span class="banner-buff">新技能 ${BUFFS[G.stage].icon} ${BUFFS[G.stage].text}</span>`, 2100);
@@ -1395,7 +1853,7 @@ function levelUp(){
   bossSchedule();                       // 新一关，机关鱼稍后登场
 
   if (G.mode === 'timed'){
-    G.timeLimit = BASE_TIME + G.stage * TIME_STEP;
+    G.timeLimit = timeLimitFor(G.stage);
     G.timeLeft = G.timeLimit;
     timeBar.style.display = 'block';
   }
@@ -1406,6 +1864,8 @@ function winGame(){
   G.paused = true;
   G.playing = false;
   sfxWin();
+  trackRunEnd();
+  trackClear();
   showOverlay({
     emoji: '🎉🐟',
     title: '摸鱼大师！',
@@ -1433,6 +1893,7 @@ function tickTimer(dt){
 function failStage(){
   G.paused = true;
   sfxFail();
+  trackRunEnd();
   const c = COLORS[G.stage];
   showOverlay({
     emoji: '💨🐟',
@@ -1519,6 +1980,9 @@ function syncModeTag(){
 
 function startGame(mode){
   ensureAudio();
+  rollDay();
+  if (G.score > 0) trackRunEnd();   // 上一局没走结算就重开，也记一下最高分
+  dailyGift();
   if (mode === 'relax' || mode === 'timed' || mode === 'endless') G.mode = mode;
   G.playing = true;
   G.paused = false;
@@ -1533,8 +1997,8 @@ function startGame(mode){
   } else {
     applyColor(0);
     if (G.mode === 'timed'){
-      G.timeLimit = BASE_TIME;
-      G.timeLeft = BASE_TIME;
+      G.timeLimit = timeLimitFor(0);
+      G.timeLeft = G.timeLimit;
       timeBar.style.display = 'block';
       timeFill.style.width = '100%';
     } else {
@@ -1576,7 +2040,7 @@ const GESTURES = [
 
 const B = {
   on:false, g:null, x:0, y:0, tx:0, ty:0, tmr:0,
-  w:230, face:1, tilt:0, until:0, dur:9, nextAt:0, hinted:false
+  w:230, face:1, tilt:0, until:0, dur:9, nextAt:0, hinted:false, left:0
 };
 const PATH = { pts:[], down:false };
 
@@ -1587,10 +2051,16 @@ function bossReset(){
 }
 function bossSchedule(){
   bossReset();
-  B.nextAt = (G.stage >= 3) ? tGlobal + 3.4 : 0;
+  B.left = (G.stage >= 3) ? (modOn('bigfish') ? 2 : 1) : 0;   // 今日词条可能让机关鱼多来一条
+  B.nextAt = B.left > 0 ? tGlobal + 3.4 : 0;
+}
+function bossNext(){
+  if (B.left > 0) B.nextAt = tGlobal + 3.0;
 }
 function spawnBoss(){
-  if (!G.playing || G.paused || B.on || G.stage < 3) return;
+  if (!G.playing || G.paused || B.on || G.stage < 3 || B.left <= 0) return;
+  B.left -= 1;
+  B.nextAt = 0;
   const g = GESTURES[Math.floor(Math.random()*GESTURES.length)];
   B.g = g; B.on = true; B.dur = 9; B.until = tGlobal + B.dur;
   B.hinted = false;
@@ -1619,6 +2089,7 @@ function updateBoss(dt){
     B.on = false; B.g = null;
     bossEl.classList.remove('on');
     miniToast(B.x, B.y - 20, '它溜了…');
+    bossNext();
     return;
   }
   B.tmr -= dt;
@@ -1735,8 +2206,10 @@ function bossKill(){
   rippleAt(B.x, B.y);
   banner(`${g.icon} ${g.name}！ <b style="color:#2fbf8f">+${add} 分</b>`, 1200);
   sfxBossKill();
+  trackBoss();
   bossEl.classList.remove('on');
   B.on = false; B.g = null;
+  bossNext();
   updateHud(true);
   if (!G.endless && stageProgress() >= stageGoal()) levelUp();
 }
@@ -1838,6 +2311,9 @@ window.addEventListener('blur', ()=>{ P.active = false; hideHand(); });
    ====================================================== */
 buildDots();
 buildBubbles();
+rollDay();
+updateCoinChip();
+applySkin();
 applyColor(0);
 measure();
 G.stage = 0;
