@@ -439,6 +439,25 @@ body{
   .panel{padding:12px 14px;gap:8px;}
   .score-num{font-size:36px;}
 }
+/* 手机竖屏（窄屏）再收一层，别把顶栏挤成三行 */
+@media (max-width:430px){
+  .app{padding:6px;gap:6px;}
+  .panel{padding:6px 8px;gap:6px;}
+  .score-box{padding:5px 8px;gap:6px;}
+  .score-num{font-size:21px;}
+  .score-sub{display:none;}
+  .stage-box{padding:5px 8px;min-width:0;}
+  .row{gap:5px;flex-wrap:nowrap;}
+  .row .k{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .row .v{font-size:10px;white-space:nowrap;flex:none;}
+  .bar{height:7px;margin:4px 0 0;}
+  .buff-row{display:none;}
+  .btns{gap:4px;}
+  .btn{padding:7px 7px;font-size:10.5px;border-radius:10px;}
+  .btn.icon{width:32px;}
+  .banner{max-width:88%;padding:10px 14px;font-size:16px;border-radius:16px;}
+  .banner-buff{font-size:11.5px;padding:3px 9px;margin-top:6px;white-space:nowrap;}
+}
 </style>
 </head>
 <body>
@@ -620,16 +639,16 @@ const TOUCH_PER_STAGE = 10;     // 每阶段需要摸 10 下
 /* ---------- 每换一种颜色，鱼解锁一个强化 ---------- */
 const BUFFS = [
   {icon:'🐣', text:'老实鱼，随便摸', tip:'还没有任何强化'},
-  {icon:'⚡', text:'游得更快',      tip:'平时游速 +20%'},
-  {icon:'👀', text:'更警觉',        tip:'感知手的范围 +30%，手还没碰到就跑了'},
-  {icon:'💨', text:'闪避冲刺',      tip:'手贴太近时突然蹿出去一段'},
-  {icon:'🌀', text:'绕手而游',      tip:'不再直线逃，绕着你的手打转'},
-  {icon:'😱', text:'受惊加速',      tip:'被摸到一下后会惊慌加速 0.9 秒'},
-  {icon:'👻', text:'偶尔隐身',      tip:'每隔几秒半透明加速游一小段'},
-  {icon:'💗', text:'装死躲人',      tip:'被摸到会僵住装死 1 秒，装死的时候摸不到它'},
+  {icon:'⚡', text:'游得更快',      tip:'平时游速略快一点，不影响摸'},
+  {icon:'👀', text:'更警觉',        tip:'感知手的范围稍大，但跑不快'},
+  {icon:'💨', text:'闪避冲刺',     tip:'手贴得很近时偶尔蹿一小段，冷却 2.6 秒'},
+  {icon:'🌀', text:'斜着游开',     tip:'逃的时候带点斜角，不再绕着你打转'},
+  {icon:'😱', text:'受惊加速',     tip:'被摸到后稍微慌一下，0.55 秒'},
+  {icon:'👻', text:'偶尔隐身',     tip:'每 6.8 秒半透明一小会儿，照样能摸到'},
+  {icon:'💗', text:'装死躲人',     tip:'偶尔装死半秒（有 3 秒冷却），醒来轻轻窜开'},
   {icon:'😴', text:'会打瞌睡',      tip:'每隔几秒睡着，睡着时摸它额外 +2 分'},
   {icon:'🪙', text:'掉金币',        tip:'每摸 5 下掉一颗金币，额外 +10 分'},
-  {icon:'🌈', text:'瞬间闪现',      tip:'每隔几秒带一团泡泡换个位置，颜色还乱闪'}
+  {icon:'🌈', text:'瞬间闪现',     tip:'每 6.4 秒带一团泡泡换个位置，颜色还乱闪'}
 ];
 const BASE_TIME = 16;           // 限时模式第一阶段秒数
 const TIME_STEP = 2.4;          // 每阶段加时
@@ -691,6 +710,7 @@ const G = {
   touches: 0,           // 总摸到次数
   combo: 0,
   maxCombo: 0,
+  miss: 0,              // 连着摸空的次数（摸空太多次鱼会累，主动放慢）
   lastPet: 0,
   elapsed: 0,           // 游戏总时长
   timeLeft: 0,
@@ -707,7 +727,9 @@ const F = {
   dashCD: 0, dashUntil: 0, dashVx: 0, dashVy: 0,   // 冲刺
   panicUntil: 0,                                   // 受惊加速
   blinkUntil: 0, blinkNext: 1.2,                   // 隐身
-  freezeUntil: 0, wakeAt: 0,                       // 装死
+  freezeUntil: 0, wakeAt: 0, feignCD: 0,           // 装死
+  petUntil: 0,                                      // 刚被摸到，短暂黏手一点
+  tiredUntil: 0,                                    // 连着被扑空，累了慢下来
   sleepUntil: 0, sleepNext: 2.5,                   // 打瞌睡
   tpNext: 3                                // 闪现
 };
@@ -827,7 +849,7 @@ function measure(){
   const base = Math.min(Math.max(Math.min(W,H)*0.42, 118), 200);
   F.w = Math.round(base);
   fishEl.style.width = F.w + 'px';
-  F.hitR = Math.round(F.w * 0.42);
+  F.hitR = Math.round(F.w * 0.52);   // 判定圈放宽一点，摸起来更顺
 }
 function clampFish(){
   const m = F.hitR * 0.9;
@@ -839,7 +861,7 @@ function resetFishPos(){
   F.tx = W * 0.7; F.ty = H * 0.4; F.tmr = 1;
   F.face = 1; F.tilt = 0;
   F.dashCD = 0; F.dashUntil = 0; F.panicUntil = 0;
-  F.freezeUntil = 0; F.wakeAt = 0;
+  F.freezeUntil = 0; F.wakeAt = 0; F.feignCD = 0; F.petUntil = 0; F.tiredUntil = 0;
   F.sleepUntil = 0; F.sleepNext = tGlobal + 2.5;
   F.tpNext = tGlobal + 3;
   F.blinkNext = tGlobal + 2.5;
@@ -858,9 +880,9 @@ function tune(){
   const i = G.stage;
   const sc = Math.min(1, Math.max(0.62, W / 620));   // 小屏按比例放慢，才摸得到
   return {
-    wander: (30 + i*7) * sc,           // 平时游速
-    flee:   (112 + i*15) * sc * (i >= 1 ? 1.2 : 1),   // 被吓到时的速度（橙鱼起 +20%）
-    radius: (84 + i*5) * (i >= 2 ? 1.3 : 1),          // 感知半径（黄鱼起 +30%）
+    wander: (26 + i*4.5) * sc,         // 平时游速
+    flee:   (94 + i*9) * sc,           // 被吓到时的速度
+    radius: (72 + i*3.5) * (i >= 2 ? 1.12 : 1),       // 感知半径（黄鱼起略大）
     jitter: 0.9 + i*0.12,
     dash:   i >= 3,                    // 绿：闪避冲刺
     circle: i >= 4,                    // 青：绕手而游
@@ -917,11 +939,11 @@ function dashAway(){
   let dx = px/pd * 0.75 - py/pd * 0.7 * side;
   let dy = py/pd * 0.75 + px/pd * 0.7 * side;
   const dn = Math.hypot(dx, dy) || 1;
-  const sp = tune().flee * 2.6;
+  const sp = tune().flee * 1.55;
   F.dashVx = dx / dn * sp;
   F.dashVy = dy / dn * sp;
-  F.dashUntil = tGlobal + 0.24;
-  F.dashCD = 1.1;
+  F.dashUntil = tGlobal + 0.16;
+  F.dashCD = 1.8;
   sparkle(F.x, F.y, 6, false);
 }
 
@@ -967,23 +989,23 @@ function moveFish(dt){
     return;
   }
 
-  /* --- 彩虹鱼：带泡泡闪现 --- */
+  /* --- 彩虹鱼：带泡泡闪现（间隔拉长，别老断电） --- */
   if (t.teleport && now >= F.tpNext){
-    F.tpNext = now + 4.2;
+    F.tpNext = now + 6.4;
     teleportFish();
   }
 
-  /* --- 紫鱼：偶尔隐身（半透明 + 加速） --- */
+  /* --- 紫鱼：偶尔隐身（半透明 + 稍微加速，间隔拉长） --- */
   if (t.blink && now >= F.blinkNext){
-    F.blinkUntil = now + 1.15;
-    F.blinkNext  = now + 4.6;
+    F.blinkUntil = now + 0.72;
+    F.blinkNext  = now + 6.8;
     fishEl.classList.add('ghost');
-    setTimeout(()=> fishEl.classList.remove('ghost'), 1160);
+    setTimeout(()=> fishEl.classList.remove('ghost'), 760);
     sparkle(F.x, F.y, 5, true);
   }
   const ghost = t.blink && now < F.blinkUntil;
   const panic = now < F.panicUntil;
-  const spd = (ghost ? 1.35 : 1) * (panic ? 1.55 : 1);
+  const spd = (ghost ? 1.12 : 1) * (panic ? 1.22 : 1);
 
   /* --- 绿鱼：冲刺中，直线窜 --- */
   if (now < F.dashUntil){
@@ -1022,19 +1044,21 @@ function moveFish(dt){
       const k = 1 - pd / t.radius;           // 越近越慌
       let nx = px / pd, ny = py / pd;        // 远离手的方向
 
-      /* 青鱼：不正面后退，绕着你的手打转 */
+      /* 青鱼：稍微斜着游开，不再死死绕着手指打转 */
       if (t.circle){
         let tx = -ny, ty = nx;
         const cx = W/2 - F.x, cy = H/2 - F.y;
         if (tx*cx + ty*cy < 0){ tx = -tx; ty = -ty; }   // 选朝开阔水域那侧
-        nx = nx*0.4 + tx*0.9;
-        ny = ny*0.4 + ty*0.9;
+        nx = nx*0.62 + tx*0.5;
+        ny = ny*0.62 + ty*0.5;
         const n = Math.hypot(nx, ny) || 1;
         nx /= n; ny /= n;
       }
 
-      mx += nx * t.flee * k * spd * dt;
-      my += ny * t.flee * k * spd * dt;
+      // 刚被摸到 / 刚被扑空太多：反应迟钝一点，手能连着摸
+      const soft = now < F.petUntil ? 0.45 : (now < F.tiredUntil ? 0.5 : 1);
+      mx += nx * t.flee * k * spd * soft * dt;
+      my += ny * t.flee * k * spd * soft * dt;
 
       // 顺势把漫游目标改到逃跑方向，保持逃跑姿势
       F.tx = F.x + nx * 130;
@@ -1042,17 +1066,17 @@ function moveFish(dt){
       F.tmr = 0.7;
       if (Math.random() < 0.05) sparkle(F.x, F.y - 10, 2, true);
 
-      /* 绿鱼：手贴太近就蹿一段 */
-      if (t.dash && F.dashCD <= 0 && pd < t.radius * 0.52){
-        F.dashCD = 1.35;
+      /* 绿鱼：手贴很近才蹿一小段，且不再频繁 */
+      if (t.dash && F.dashCD <= 0 && now >= F.tiredUntil && pd < t.radius * 0.3){
+        F.dashCD = 2.6;
         const side = Math.random() < 0.5 ? 1 : -1;
         let ddx = nx * 0.62 + (-ny) * side * 0.85;
         let ddy = ny * 0.62 + ( nx) * side * 0.85;
         const dn = Math.hypot(ddx, ddy) || 1;
-        const dspeed = t.flee * 2.7;
+        const dspeed = t.flee * 1.7;
         F.dashVx = ddx / dn * dspeed;
         F.dashVy = ddy / dn * dspeed;
-        F.dashUntil = now + 0.2;
+        F.dashUntil = now + 0.14;
         sparkle(F.x, F.y, 5, true);
       }
     }
@@ -1099,7 +1123,16 @@ function tryPet(){
     return;
   }
   const d = Math.hypot(F.x - P.x, F.y - P.y);
-  if (d > F.hitR) return;
+  if (d > F.hitR){
+    // 连着摸空：它也会累，主动慢下来一会儿，别让人一直扑空
+    G.miss += 1;
+    if (G.miss >= 3){
+      G.miss = 0;
+      F.tiredUntil = tGlobal + 2.2;
+      miniToast(P.x, P.y - 30, '它游累了…');
+    }
+    return;
+  }
 
   G.cooldown = 0.11;
   petFish();
@@ -1113,6 +1146,7 @@ function petFish(){
   G.combo += 1;
   G.maxCombo = Math.max(G.maxCombo, G.combo);
   G.lastPet = G.elapsed;
+  G.miss = 0;
 
   sfxTouch();
   fishEl.classList.add('happy');
@@ -1122,7 +1156,8 @@ function petFish(){
   popScore(P.x, P.y, '+' + per);
   rippleAt(P.x, P.y);
   sparkle(P.x, P.y, 7, false);
-  if (G.stage >= 5) F.panicUntil = tGlobal + 0.9;   // 蓝鱼：被摸到就惊慌逃开
+  if (G.stage >= 5) F.panicUntil = tGlobal + 0.55;   // 蓝鱼：被摸到稍微慌一下
+  F.petUntil = tGlobal + 0.38;                        // 刚被摸到，短暂黏手，方便连着摸
 
   /* 白鱼：睡着时摸它，额外 +2 分（趁它打瞌睡偷偷加分） */
   if (G.stage >= 8 && tGlobal < F.sleepUntil){
@@ -1134,12 +1169,13 @@ function petFish(){
     G.score += 10;
     coinFx(P.x, P.y);
   }
-  /* 粉鱼：被摸到就装死一下（装死期间摸不到，醒来再窜走） */
-  if (G.stage >= 7 && tGlobal >= F.freezeUntil){
-    F.freezeUntil = tGlobal + 1.0;
+  /* 粉鱼：偶尔装死半秒（有冷却，不会连着装） */
+  if (G.stage >= 7 && tGlobal >= F.freezeUntil && tGlobal >= F.feignCD && Math.random() < 0.55){
+    F.freezeUntil = tGlobal + 0.5;
+    F.feignCD = tGlobal + 3.2;
     F.wakeAt = F.freezeUntil;
     fishEl.classList.add('sleep');
-    setTimeout(()=> fishEl.classList.remove('sleep'), 1040);
+    setTimeout(()=> fishEl.classList.remove('sleep'), 540);
     line = '装死一下…';
   }
   if (Math.random() < 0.5){
@@ -1418,7 +1454,7 @@ function startGame(mode){
   G.playing = true;
   G.paused = false;
   G.endless = (mode === 'endless');
-  G.score = 0; G.stageBase = 0; G.touches = 0; G.combo = 0; G.maxCombo = 0; G.elapsed = 0;
+  G.score = 0; G.stageBase = 0; G.touches = 0; G.combo = 0; G.maxCombo = 0; G.miss = 0; G.elapsed = 0;
   G.stage = 0; G.cooldown = 0; G.timeLeft = 0; G.timeLimit = 0;
 
   if (G.endless){
