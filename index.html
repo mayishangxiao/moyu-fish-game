@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>摸鱼小站 · 摸摸这条小鱼</title>
+<style>
+/* ================= 基础 ================= */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+  background:#eaf8fb;
+  color:#12414f;
+  -webkit-user-select:none;user-select:none;
+  overscroll-behavior:none;
+}
+:root{
+  --ink:#12414f;
+  --ink-soft:#5b8492;
+  --panel:#fffdf6;
+  --pond-a:#c2f1f7;
+  --pond-b:#6ed3e8;
+  --pond-c:#279fbe;
+  --line:#d8ecf2;
+}
+
+/* ================= 布局 ================= */
+.app{
+  height:100%;width:100%;
+  display:flex;gap:14px;
+  padding:14px;
+  background:radial-gradient(120% 120% at 20% 0%,#f4fcff 0%,#e3f6fa 45%,#d5eef6 100%);
+}
+.stage{
+  position:relative;flex:1;min-width:0;
+  border-radius:26px;overflow:hidden;
+  background:linear-gradient(180deg,var(--pond-a) 0%,var(--pond-b) 55%,var(--pond-c) 100%);
+  box-shadow:0 18px 42px -18px rgba(20,90,110,.45),inset 0 0 0 1px rgba(255,255,255,.6);
+  cursor:none;
+  touch-action:none;
+}
+/* 水面光斑 */
+.stage::before{
+  content:"";position:absolute;inset:-20%;
+  background:
+    radial-gradient(28% 22% at 22% 18%,rgba(255,255,255,.75),transparent 70%),
+    radial-gradient(22% 18% at 70% 30%,rgba(255,255,255,.5),transparent 70%),
+    radial-gradient(30% 24% at 55% 88%,rgba(255,255,255,.35),transparent 72%);
+  animation:caustics 12s ease-in-out infinite alternate;
+  pointer-events:none;
+}
+@keyframes caustics{
+  0%{transform:translate(-3%,-2%) rotate(-2deg) scale(1.05);}
+  50%{transform:translate(2%,3%) rotate(2deg) scale(1.1);}
+  100%{transform:translate(-2%,1%) rotate(-1deg) scale(1.05);}
+}
+/* 底部水感 */
+.stage::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:26%;
+  background:linear-gradient(180deg,transparent,rgba(16,120,150,.26));
+  pointer-events:none;
+}
+
+/* 气泡 */
+.bubbles{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.bub{
+  position:absolute;bottom:-40px;border-radius:50%;
+  background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.95),rgba(255,255,255,.35) 60%,rgba(255,255,255,.15));
+  border:1px solid rgba(255,255,255,.7);
+  animation:rise linear infinite;
+}
+@keyframes rise{
+  0%{transform:translateY(0) translateX(0);opacity:0;}
+  12%{opacity:.85;}
+  85%{opacity:.7;}
+  100%{transform:translateY(-118vh) translateX(var(--drift,20px));opacity:0;}
+}
+
+/* ================= 鱼 ================= */
+.fish{
+  position:absolute;left:0;top:0;width:170px;
+  will-change:transform;z-index:3;
+  transition:none;
+}
+.fish.ghost{opacity:.34;transition:opacity .28s ease;}
+/* 装死 / 睡着：闭眼 + 打呼噜泡泡 */
+.fish.sleep .eye-pupil{animation:none;transform:scaleY(.1);}
+.fish.sleep .mouth{transform:scale(.8) translateY(1px);}
+.fish.sleep::after{
+  content:"💤";position:absolute;right:-6px;top:-14px;font-size:18px;
+  animation:sleepFloat 1.6s ease-in-out infinite;
+}
+@keyframes sleepFloat{
+  0%{transform:translateY(0) scale(.9);opacity:.4;}
+  50%{transform:translateY(-10px) scale(1.05);opacity:1;}
+  100%{transform:translateY(-18px) scale(.9);opacity:.3;}
+}
+/* 彩虹鱼：颜色一直在转 */
+.fish.rainbow .fish-inner{animation:hueSpin 4s linear infinite;}
+@keyframes hueSpin{
+  from{filter:hue-rotate(0deg) saturate(1.1) drop-shadow(0 10px 12px rgba(10,80,105,.28));}
+  to{filter:hue-rotate(360deg) saturate(1.1) drop-shadow(0 10px 12px rgba(10,80,105,.28));}
+}
+.fish-inner{
+  position:relative;width:100%;
+  transform-origin:50% 50%;
+  filter:drop-shadow(0 10px 12px rgba(10,80,105,.28));
+}
+.fish svg{display:block;width:100%;height:auto;}
+.fish .tail{transform-origin:64px 66px;animation:tailWag 1.1s ease-in-out infinite;}
+.fish .fin-top{transform-origin:110px 26px;animation:finWob 1.6s ease-in-out infinite;}
+.fish .fin-side{transform-origin:104px 88px;animation:finWob 1.9s ease-in-out infinite reverse;}
+.fish .eye-pupil{transform-box:fill-box;transform-origin:50% 50%;animation:blink 5.5s infinite;}
+.fish .mouth{transform-origin:166px 71px;transition:transform .18s cubic-bezier(.34,1.6,.64,1);}
+.fish.happy .mouth{transform:scale(1.5) translateY(2px);}
+.fish.happy svg{animation:squish .38s cubic-bezier(.34,1.56,.64,1);}@keyframes tailWag{0%,100%{transform:rotate(-13deg);}50%{transform:rotate(13deg);}}
+@keyframes finWob{0%,100%{transform:rotate(-9deg);}50%{transform:rotate(11deg);}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1);}96%{transform:scaleY(.15);}}
+@keyframes squish{
+  0%{transform:scale(1,1);}
+  35%{transform:scale(1.16,.84);}
+  70%{transform:scale(.94,1.06);}
+  100%{transform:scale(1,1);}
+}
+
+/* 说气泡 */
+.talk{
+  position:absolute;z-index:6;max-width:190px;
+  padding:7px 12px;border-radius:16px;
+  background:rgba(255,255,255,.96);
+  font-size:13px;font-weight:700;color:#1b5666;white-space:nowrap;
+  box-shadow:0 8px 18px -8px rgba(12,80,100,.5);
+  transform:translate(-50%,-100%) scale(.7);opacity:0;
+  transition:opacity .18s,transform .22s cubic-bezier(.34,1.56,.64,1);
+  pointer-events:none;
+}
+.talk.on{opacity:1;transform:translate(-50%,-118%) scale(1);}
+/* 小提示胶囊 */
+.toast{
+  position:absolute;z-index:9;padding:4px 9px;border-radius:11px;
+  background:rgba(255,255,255,.94);color:#7d97a3;
+  font-size:11px;font-weight:800;white-space:nowrap;
+  box-shadow:0 6px 14px -8px rgba(10,70,95,.6);
+  animation:toastUp .7s ease-out forwards;pointer-events:none;
+}
+@keyframes toastUp{
+  0%{transform:translate(-50%,-50%) scale(.9);opacity:0;}
+  30%{transform:translate(-50%,-70%) scale(1);opacity:1;}
+  100%{transform:translate(-50%,-95%) scale(.95);opacity:0;}
+}
+
+/* ================= 手 ================= */
+.hand{
+  position:absolute;z-index:7;width:84px;height:84px;
+  pointer-events:none;opacity:0;
+  transition:opacity .18s,transform .16s cubic-bezier(.34,1.56,.64,1);
+  transform:translate(-46%,-18%) rotate(-6deg);
+  filter:drop-shadow(0 8px 10px rgba(6,70,95,.35));
+}
+.hand.on{opacity:1;}
+.hand.press{transform:translate(-46%,-12%) rotate(-2deg) scale(.9);}
+
+/* ================= 特效层 ================= */
+.fx{position:absolute;inset:0;pointer-events:none;z-index:8;overflow:hidden;}
+.pop{
+  position:absolute;font-weight:800;font-size:22px;color:#fff;
+  text-shadow:0 2px 0 rgba(20,110,140,.55),0 0 16px rgba(255,255,255,.6);
+  animation:popUp .85s ease-out forwards;white-space:nowrap;
+}
+@keyframes popUp{
+  0%{transform:translate(-50%,-50%) scale(.6);opacity:0;}
+  25%{transform:translate(-50%,-70%) scale(1.15);opacity:1;}
+  100%{transform:translate(-50%,-160%) scale(.95);opacity:0;}
+}
+.spark{
+  position:absolute;width:9px;height:9px;border-radius:50%;
+  animation:sparkOut .8s ease-out forwards;
+}
+@keyframes sparkOut{
+  0%{transform:translate(-50%,-50%) scale(.4);opacity:1;}
+  100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1);opacity:0;}
+}
+.heart{position:absolute;font-size:16px;animation:heartUp 1s ease-out forwards;}
+@keyframes heartUp{
+  0%{transform:translate(-50%,-50%) scale(.6);opacity:1;}
+  100%{transform:translate(calc(-50% + var(--dx)),calc(-50% - 60px)) scale(1.1);opacity:0;}
+}
+.coin{position:absolute;font-size:23px;pointer-events:none;animation:coinUp .95s ease-out forwards;}
+@keyframes coinUp{
+  0%{transform:translate(-50%,-50%) scale(.5) rotate(0deg);opacity:0;}
+  22%{transform:translate(-50%,-78%) scale(1.15) rotate(-14deg);opacity:1;}
+  100%{transform:translate(calc(-50% + 100px),calc(-50% - 130px)) scale(.9) rotate(22deg);opacity:0;}
+}
+
+.ripple{
+  position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;
+  border:3px solid rgba(255,255,255,.9);pointer-events:none;
+  animation:rippleOut .55s ease-out forwards;
+}
+@keyframes rippleOut{
+  0%{transform:scale(.35);opacity:.95;}
+  100%{transform:scale(1.9);opacity:0;}
+}
+
+/* 手机上方的迷你颜色阶梯 */
+.mini-dots{
+  position:absolute;top:10px;right:10px;z-index:9;display:none;
+  gap:4px;align-items:center;padding:5px 8px;border-radius:14px;
+  background:rgba(255,255,255,.72);
+  box-shadow:0 6px 14px -8px rgba(10,70,95,.6);
+}
+.mini-dots i{
+  width:9px;height:9px;border-radius:50%;display:block;
+  transition:transform .25s cubic-bezier(.34,1.56,.64,1),opacity .25s,box-shadow .25s;
+}
+
+/* 变色横幅 */.banner{
+  position:absolute;z-index:10;left:50%;top:20%;
+  transform:translate(-50%,-50%) scale(.85);opacity:0;
+  padding:14px 26px;border-radius:20px;
+  background:rgba(255,255,255,.94);
+  font-weight:800;font-size:19px;color:#155e73;
+  box-shadow:0 14px 30px -12px rgba(10,70,95,.55);
+  pointer-events:none;transition:opacity .22s,transform .3s cubic-bezier(.34,1.56,.64,1);
+  text-align:center;
+}
+.banner.on{opacity:1;transform:translate(-50%,-50%) scale(1);}
+.banner-buff{
+  display:inline-block;margin-top:8px;padding:4px 12px;border-radius:11px;
+  font-size:13px;font-weight:800;color:#c2661a;background:#fff3e6;
+  box-shadow:inset 0 0 0 1px #ffe0c2;
+}
+
+/* ================= 右侧面板 ================= */
+.panel{
+  width:286px;flex:none;
+  display:flex;flex-direction:column;gap:12px;
+  padding:18px 16px;
+  border-radius:26px;
+  background:var(--panel);
+  box-shadow:0 18px 42px -22px rgba(20,90,110,.45),inset 0 0 0 1px #eef5f2;
+  overflow-y:auto;
+}
+.panel::-webkit-scrollbar{width:0;}
+
+.p-title{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:12px;letter-spacing:.14em;font-weight:800;color:#7ba0ac;
+}
+.p-title span{letter-spacing:.1em;}
+.mode-tag{
+  font-size:11px;letter-spacing:0;font-weight:800;
+  padding:3px 9px;border-radius:20px;background:#e6f6fa;color:#2196b4;
+}
+.score-box{
+  border-radius:20px;padding:14px 16px 12px;
+  background:linear-gradient(160deg,#f2fbff,#e2f4fb);
+  box-shadow:inset 0 0 0 1px #dbeef7;
+}
+.score-label{font-size:12px;font-weight:700;color:#7ba0ac;letter-spacing:.1em;}
+.score-num{
+  font-size:46px;line-height:1.05;font-weight:900;letter-spacing:-.02em;
+  color:#0d6d8a;
+  font-variant-numeric:tabular-nums;
+  transition:transform .12s;
+}
+.score-num.pump{transform:scale(1.16);}
+.score-sub{margin-top:4px;font-size:12px;color:#5b8492;font-weight:700;line-height:1.7;}
+.score-sub span{display:block;}
+.score-sub b{color:#ff8a3d;}
+
+/* 阶段 */
+.stage-box{
+  border-radius:20px;padding:13px 15px;
+  background:#fff;box-shadow:inset 0 0 0 1px var(--line);
+}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.row .k{font-size:12px;font-weight:800;color:#7ba0ac;}
+.row .v{font-size:12px;font-weight:800;color:#1c6e88;}
+.bar{
+  position:relative;height:12px;border-radius:12px;
+  background:#e9f2f5;margin:9px 0 6px;overflow:hidden;
+}
+.bar-fill{
+  position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:12px;
+  background:linear-gradient(90deg,#7fe0a2,#4fd5d0);
+  transition:width .3s cubic-bezier(.22,1,.36,1);
+}
+.bar-fill.warm{background:linear-gradient(90deg,#ffd166,#ff9f5a);}
+.timebar{height:6px;background:#f0e9e9;border-radius:8px;overflow:hidden;margin-top:8px;}
+.timebar-fill{height:100%;width:100%;border-radius:8px;background:linear-gradient(90deg,#ff8f6b,#ff5f5f);transition:width .12s linear;}
+.hint{font-size:11.5px;color:#8aa9b3;font-weight:700;margin-top:7px;}
+.buff-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;}
+.buff-chip{
+  display:inline-flex;align-items:center;gap:3px;
+  font-size:10.5px;font-weight:800;color:#2a7a92;
+  background:#eef8fb;padding:3px 7px;border-radius:9px;
+  box-shadow:inset 0 0 0 1px #dff0f6;white-space:nowrap;
+}
+.buff-chip.new{background:#fff4e7;color:#c2661a;box-shadow:inset 0 0 0 1px #ffe0c2;}
+
+/* 颜色进度 */
+.color-box{border-radius:20px;padding:12px 14px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);}
+.dots{display:flex;gap:2px;margin-top:10px;justify-content:space-between;}
+.dot{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;
+}
+.dot i{
+  width:15px;height:15px;border-radius:50%;
+  border:2px solid transparent;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);
+  transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s;
+  display:block;
+}
+.dot b{font-size:9.5px;font-weight:800;color:#9db8c0;letter-spacing:0;white-space:nowrap;}
+.dot.active i{transform:scale(1.45);box-shadow:0 0 0 2px #fff,0 0 0 4px #b9e6f2;}
+.dot.active b{color:#1c6e88;}
+.dot.locked i{background:#eef3f5 !important;filter:grayscale(1);opacity:.5;}
+
+/* 统计 */
+.stat-box{
+  display:flex;gap:10px;
+}
+.stat{
+  flex:1;border-radius:16px;background:#f7fbfc;padding:9px 10px;text-align:center;
+  box-shadow:inset 0 0 0 1px #e9f2f5;
+}
+.stat b{display:block;font-size:17px;font-weight:900;color:#1c6e88;font-variant-numeric:tabular-nums;}
+.stat span{font-size:10.5px;color:#8aa9b3;font-weight:700;}
+
+/* 按钮 */
+.tip-box{
+  flex:1;min-height:96px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  padding:16px 18px;border-radius:20px;text-align:center;
+  background:linear-gradient(160deg,#f7fdfe,#eaf6fa);
+  box-shadow:inset 0 0 0 1px #e2f1f6;
+}
+.tip-emoji{font-size:40px;line-height:1;filter:drop-shadow(0 4px 6px rgba(20,90,110,.18));}
+.skill-bar{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;margin-top:2px;}
+.skill-bar span{
+  font-size:15px;line-height:1;opacity:.22;filter:grayscale(1);
+  transition:opacity .3s,filter .3s,transform .3s;
+}
+.skill-bar span.on{opacity:1;filter:none;}
+.skill-bar span.now{transform:scale(1.25);}
+.tip-box b{font-size:12.5px;font-weight:800;color:#2a7a92;letter-spacing:.02em;}
+.tip-box span{font-size:12px;line-height:1.75;color:#6b8e9c;font-weight:600;max-width:210px;}
+.btns{display:flex;gap:9px;}
+.btn{
+  flex:1;border:none;cursor:pointer;
+  padding:12px 10px;border-radius:16px;
+  font-size:13px;font-weight:800;font-family:inherit;
+  background:#eef6f9;color:#256274;
+  transition:transform .14s,background .2s;
+}
+.btn:active{transform:scale(.96);}
+.btn.primary{background:linear-gradient(160deg,#54cfe6,#2aa3c4);color:#fff;box-shadow:0 10px 20px -10px rgba(42,163,196,.9);}
+.btn.icon{flex:none;width:52px;}
+
+/* ================= 遮罩 / 开始 / 结算 ================= */
+.overlay{
+  position:absolute;inset:0;z-index:20;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;padding:24px;text-align:center;
+  background:rgba(238,250,253,.92);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  transition:opacity .28s;
+  cursor:default;
+}
+.overlay.hide{opacity:0;pointer-events:none;}
+.ov-emoji{font-size:44px;line-height:1;}
+.ov-title{font-size:26px;font-weight:900;color:#0d6d8a;letter-spacing:.02em;}
+.ov-desc{font-size:13.5px;line-height:1.85;color:#4d7c8c;font-weight:600;max-width:420px;}
+.ov-desc em{font-style:normal;color:#e8703a;font-weight:800;}
+.ov-btns{display:flex;gap:11px;flex-wrap:wrap;justify-content:center;margin-top:6px;}
+.ov-btn{
+  border:none;cursor:pointer;font-family:inherit;
+  padding:14px 26px;border-radius:18px;font-size:15px;font-weight:900;
+  background:#fff;color:#1c6e88;box-shadow:0 10px 22px -12px rgba(20,90,110,.7);
+  transition:transform .15s;
+  display:flex;align-items:center;gap:7px;
+}
+.ov-btn:active{transform:scale(.96);}
+.ov-btn.main{background:linear-gradient(160deg,#5ed4ea,#2699bd);color:#fff;}
+.ov-btn .sm{font-size:11px;font-weight:700;opacity:.75;}
+.rules{
+  display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:430px;margin-top:2px;
+}
+.rule{
+  font-size:11.5px;font-weight:700;color:#48798a;
+  background:rgba(255,255,255,.85);padding:6px 11px;border-radius:12px;
+  box-shadow:inset 0 0 0 1px #dceef4;
+}
+.result-grid{display:flex;gap:10px;margin-top:4px;}
+.result-grid > div{
+  background:#fff;border-radius:16px;padding:10px 16px;
+  box-shadow:0 8px 18px -12px rgba(20,90,110,.6);
+}
+.result-grid b{display:block;font-size:20px;font-weight:900;color:#0d6d8a;}
+.result-grid span{font-size:11px;color:#8aa9b3;font-weight:700;}
+
+/* ================= 小屏适配 ================= */
+@media (max-width:760px){
+  .app{flex-direction:column-reverse;gap:8px;padding:8px;}
+  .panel{
+    width:100%;flex:none;padding:8px 10px;border-radius:20px;
+    flex-direction:row;align-items:center;gap:8px;
+    overflow:visible;
+  }
+  .p-title,.color-box,.stat-box,.mode-tag{display:none;}
+  .tip-box{display:none;}
+  .score-box{flex:none;padding:6px 10px;border-radius:14px;display:flex;align-items:center;gap:8px;}
+  .score-label{display:none;}
+  .score-num{font-size:26px;}
+  .score-sub{margin:0;font-size:10.5px;line-height:1.3;display:flex;gap:7px;}
+  .score-sub span{display:inline;}
+  .stage-box{flex:1;padding:6px 10px;border-radius:14px;}
+  .row .k{font-size:11px;}
+  .row .v{font-size:11px;}
+  .bar{height:9px;margin:5px 0 0;}
+  .buff-row{flex-wrap:nowrap;overflow:hidden;gap:4px;margin-top:5px;}
+  .buff-row .buff-chip{font-size:9.5px;padding:2px 6px;}
+  .buff-row .buff-chip:not(:last-child){display:none;}
+  .timebar{margin-top:5px;}
+  .hint{display:none;}
+  .btns{margin:0;flex:none;gap:6px;}
+  .btn{padding:8px 10px;font-size:12px;border-radius:12px;}
+  .btn.icon{width:40px;}
+  .stage{border-radius:20px;}
+  .mini-dots{display:flex;}
+  .fish{width:150px;}
+  .hand{width:70px;height:70px;}
+  .ov-title{font-size:23px;}
+  .ov-desc{font-size:12.5px;line-height:1.75;}
+}
+@media (max-height:520px) and (min-width:761px){
+  .panel{padding:12px 14px;gap:8px;}
+  .score-num{font-size:36px;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== 池塘（游戏主区） ===== -->
+  <div class="stage" id="stage">
+    <div class="bubbles" id="bubbles"></div>
+    <div class="mini-dots" id="miniDots"></div>
+
+    <!-- 小鱼 -->
+    <div class="fish" id="fish">
+      <div class="fish-inner" id="fishInner">
+        <svg viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bodyGrad" x1="0" y1="0" x2="0.2" y2="1">
+              <stop offset="0%"  style="stop-color:var(--fish-light)"/>
+              <stop offset="52%" style="stop-color:var(--fish-main)"/>
+              <stop offset="100%" style="stop-color:var(--fish-dark)"/>
+            </linearGradient>
+            <linearGradient id="finGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" style="stop-color:var(--fish-soft)"/>
+              <stop offset="100%" style="stop-color:var(--fish-main)"/>
+            </linearGradient>
+          </defs>
+
+          <!-- 尾鳍 -->
+          <path class="tail" d="M72 66 C40 38, 18 34, 8 52 C22 64, 22 68, 8 78 C18 96, 42 94, 72 66 Z"
+                style="fill:url(#finGrad);stroke:var(--fish-line);stroke-width:2.4;stroke-linejoin:round"/>
+
+          <!-- 身体 -->
+          <ellipse cx="118" cy="66" rx="62" ry="45"
+                   style="fill:url(#bodyGrad);stroke:var(--fish-line);stroke-width:2.6"/>
+          <!-- 肚子 -->
+          <ellipse cx="112" cy="96" rx="40" ry="13" style="fill:var(--fish-light);opacity:.42"/>
+          <!-- 身体高光 -->
+          <ellipse cx="100" cy="40" rx="24" ry="10" transform="rotate(-12 100 40)" style="fill:#fff;opacity:.22"/>
+          <!-- 背鳍 -->
+          <path class="fin-top" d="M104 22 C112 6, 134 8, 146 24 C132 26, 118 27, 104 22 Z"
+                style="fill:var(--fish-soft);stroke:var(--fish-line);stroke-width:2.2;stroke-linejoin:round"/>
+          <!-- 侧鳍 -->
+          <ellipse class="fin-side" cx="104" cy="88" rx="17" ry="9" transform="rotate(-22 104 88)"
+                   style="fill:var(--fish-soft);stroke:var(--fish-line);stroke-width:2"/>
+
+          <!-- 眼睛 -->
+          <circle cx="147" cy="50" r="16.5" style="fill:#fff;stroke:var(--fish-line);stroke-width:2.2"/>
+          <circle class="eye-pupil" cx="149" cy="52" r="8.6" style="fill:#17303c"/>
+          <circle cx="151.5" cy="48.5" r="3.4" style="fill:#fff"/>
+          <circle cx="144" cy="56" r="2" style="fill:#fff;opacity:.85"/>
+          <!-- 腮红 -->
+          <ellipse cx="130" cy="78" rx="9.5" ry="5.6" style="fill:#ff9db0;opacity:.5"/>
+          <!-- 嘴 -->
+          <path class="mouth" d="M159 70 Q166 80 173 70 Q166 73 159 70 Z" style="fill:#ff8fa3;stroke:var(--fish-line);stroke-width:1.6;stroke-linejoin:round"/>
+          <!-- 小鳞光 -->
+          <circle cx="96" cy="52" r="4.2" style="fill:#fff;opacity:.5"/>
+          <circle cx="122" cy="44" r="2.6" style="fill:#fff;opacity:.42"/>
+          <circle cx="88" cy="72" r="3" style="fill:#fff;opacity:.35"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 手 -->
+    <div class="hand" id="hand">
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="#e9a98e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 四根手指 -->
+          <rect x="27" y="20" width="13" height="38" rx="6.5" transform="rotate(-9 33.5 58)" fill="#ffe0cd"/>
+          <rect x="40" y="9"  width="13" height="50" rx="6.5" transform="rotate(-3 46.5 59)" fill="#ffe8d8"/>
+          <rect x="53" y="12" width="13" height="47" rx="6.5" transform="rotate(3 59.5 59)" fill="#ffe0cd"/>
+          <rect x="66" y="24" width="12" height="34" rx="6"   transform="rotate(9 72 58)"   fill="#ffe8d8"/>
+          <!-- 手掌 -->
+          <ellipse cx="53" cy="63" rx="27" ry="22" fill="#ffe8d8"/>
+          <!-- 拇指 -->
+          <ellipse cx="19" cy="66" rx="9.5" ry="15" transform="rotate(-30 19 66)" fill="#ffe0cd"/>
+          <!-- 指节小褶 -->
+          <path d="M33 55 q6 3 12 0" stroke="#f2bfa6" stroke-width="1.6" fill="none"/>
+          <path d="M46 57 q6 3 12 0" stroke="#f2bfa6" stroke-width="1.6" fill="none"/>
+          <!-- 袖口 -->
+          <path d="M30 84 h47 v9 a7 7 0 0 1 -7 7 h-33 a7 7 0 0 1 -7 -7 z" fill="#8fd7ea"/>
+          <path d="M30 88 h47" stroke="#6cc4dc" stroke-width="2" fill="none"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="talk" id="talk">又被摸到了</div>
+    <div class="fx" id="fx"></div>
+    <div class="banner" id="banner">变色啦！</div>
+
+    <!-- 遮罩 -->
+    <div class="overlay" id="overlay">
+      <div class="ov-emoji" id="ovEmoji">🐟</div>
+      <div class="ov-title" id="ovTitle">摸鱼小站</div>
+      <div class="ov-desc" id="ovDesc">
+        把鼠标（或手指）当手，去<b>摸摸这条小鱼</b>。它有点机灵，手一靠近就会躲开。<br>
+        每摸到一下有分，攒够<b>本阶段指标</b>就过关，小鱼会换一种颜色。<br>
+        每换一种颜色，它都会变强一点：<b>更快、更警觉、会冲刺、会隐身</b>……
+      </div>
+      <div class="rules" id="ovRules">
+        <span class="rule">🎨 红橙黄绿青蓝紫 → 粉白金华彩</span>
+        <span class="rule">⚡ 变色后每摸一下多 +1 分</span>
+        <span class="rule">🎁 每次变色，小鱼多一个强化</span>
+      </div>
+      <div class="ov-btns" id="ovBtns">
+        <button class="ov-btn main" data-mode="relax">🐾 悠闲模式<span class="sm">慢慢摸</span></button>
+        <button class="ov-btn" data-mode="timed">⏱ 限时挑战<span class="sm">卡点上岸</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 右侧面板 ===== -->
+  <aside class="panel">
+    <div class="p-title">
+      <span>摸鱼分数</span>
+      <span class="mode-tag" id="modeTag">未开始</span>
+    </div>
+
+    <div class="score-box">
+      <div class="score-label">SCORE</div>
+      <div class="score-num" id="scoreNum">0</div>
+      <div class="score-sub"><span>每摸一下 <b id="perTouch">+1</b> 分</span><span>共摸了 <b id="touchNum">0</b> 下</span></div>
+    </div>
+
+    <div class="stage-box">
+      <div class="row">
+        <span class="k" id="stageName">第 1 / 11 阶段 · 小红鱼</span>
+        <span class="v" id="stageNeed">0 / 10</span>
+      </div>
+      <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+      <div class="timebar" id="timeBar" style="display:none"><div class="timebar-fill" id="timeFill"></div></div>
+      <div class="hint" id="hint">摸够 10 分就能让小鱼换个颜色</div>
+      <div class="buff-row" id="buffRow"></div>
+    </div>
+
+    <div class="color-box">
+      <div class="row"><span class="k">颜色进度</span><span class="v" id="colorNow">红</span></div>
+      <div class="dots" id="dots"></div>
+    </div>
+
+    <div class="stat-box">
+      <div class="stat"><b id="statTime">00:00</b><span>摸鱼时长</span></div>
+      <div class="stat"><b id="statCombo">0</b><span>连摸最多</span></div>
+    </div>
+
+    <div class="tip-box">
+      <div class="tip-emoji" id="tipEmoji">🐟</div>
+      <b id="tipTitle">本阶段强化</b>
+      <span id="tipText">它还没有强化，放心摸。</span>
+      <div class="skill-bar" id="skillBar"></div>
+    </div>
+
+    <div class="btns">
+      <button class="btn icon" id="btnSound" title="音效">🔊</button>
+      <button class="btn primary" id="btnRestart">重新摸</button>
+    </div>
+  </aside>
+</div>
+
+<script>
+/* ======================================================
+   摸鱼小站 —— 单文件小游戏
+   ====================================================== */
+
+/* ---------- 颜色表：红橙黄绿青蓝紫 ---------- */
+const COLORS = [
+  {name:'红', fishName:'小红鱼',   light:'#ffb3b8', main:'#ff6b6b', dark:'#e14b4b', soft:'#ff9a9f', line:'#c93b3b'},
+  {name:'橙', fishName:'小橙鱼',   light:'#ffd6a3', main:'#ff9f43', dark:'#ef7a1a', soft:'#ffc07a', line:'#d4670f'},
+  {name:'黄', fishName:'小黄鱼',   light:'#fff0a8', main:'#ffd23f', dark:'#e8b31c', soft:'#ffe073', line:'#d09c0d'},
+  {name:'绿', fishName:'小绿鱼',   light:'#bdf3c1', main:'#48cf7d', dark:'#28ab5c', soft:'#86e5a4', line:'#1d8f4c'},
+  {name:'青', fishName:'小青鱼',   light:'#b7f2ef', main:'#37d3cd', dark:'#12b0ab', soft:'#7de5e1', line:'#0b9390'},
+  {name:'蓝', fishName:'小蓝鱼',   light:'#bcd9ff', main:'#5aa9ff', dark:'#2f7fe0', soft:'#8cc1ff', line:'#215fae'},
+  {name:'紫', fishName:'小紫鱼',   light:'#e0d3ff', main:'#ab8cff', dark:'#8a63ef', soft:'#c8b2ff', line:'#6f4bcd'},
+  {name:'粉', fishName:'小粉鱼',   light:'#ffd0e4', main:'#ff8fbf', dark:'#ef6ba6', soft:'#ffb3d3', line:'#d9548c'},
+  {name:'白', fishName:'小白鱼',   light:'#ffffff', main:'#eef6fb', dark:'#cbdbe8', soft:'#f9fdff', line:'#a3bccd'},
+  {name:'金', fishName:'小金鱼',   light:'#ffeda3', main:'#ffc93c', dark:'#ed9f14', soft:'#ffe07a', line:'#c2850c'},
+  {name:'彩虹', short:'彩', fishName:'小彩虹鱼', light:'#ffc2ef', main:'#ff7ad9', dark:'#d84fae', soft:'#ff9ce0', line:'#b93b88'}
+];
+const TOUCH_PER_STAGE = 10;     // 每阶段需要摸 10 下
+
+/* ---------- 每换一种颜色，鱼解锁一个强化 ---------- */
+const BUFFS = [
+  {icon:'🐣', text:'老实鱼，随便摸', tip:'还没有任何强化'},
+  {icon:'⚡', text:'游得更快',      tip:'平时游速 +20%'},
+  {icon:'👀', text:'更警觉',        tip:'感知手的范围 +30%，手还没碰到就跑了'},
+  {icon:'💨', text:'闪避冲刺',      tip:'手贴太近时突然蹿出去一段'},
+  {icon:'🌀', text:'绕手而游',      tip:'不再直线逃，绕着你的手打转'},
+  {icon:'😱', text:'受惊加速',      tip:'被摸到一下后会惊慌加速 0.9 秒'},
+  {icon:'👻', text:'偶尔隐身',      tip:'每隔几秒半透明加速游一小段'},
+  {icon:'💗', text:'装死躲人',      tip:'被摸到会僵住装死 1 秒，装死的时候摸不到它'},
+  {icon:'😴', text:'会打瞌睡',      tip:'每隔几秒睡着，睡着时摸它额外 +2 分'},
+  {icon:'🪙', text:'掉金币',        tip:'每摸 5 下掉一颗金币，额外 +10 分'},
+  {icon:'🌈', text:'瞬间闪现',      tip:'每隔几秒带一团泡泡换个位置，颜色还乱闪'}
+];
+const BASE_TIME = 16;           // 限时模式第一阶段秒数
+const TIME_STEP = 2.4;          // 每阶段加时
+
+/* ---------- 台词（正常语气，别太黏人） ---------- */
+const LINES = [
+  '又被摸到了','咕噜咕噜…','你手挺快','跑！','我在那边','抓不到我','又一下','这条鱼今天很忙',
+  '正在摸鱼中','老板没看见吧','工位底下偷偷的','周报还没写呢','这会开太久了','再摸会加分','先躲一下','游走了',
+  '尾巴有点痒','水里挺舒服','你追不上','换口气再来','鱼也是要休息的','别急，等我游回来'
+];
+const COMBO_LINES = ['手速可以啊','连摸这么多下','你是专业摸鱼的','停不下来了吧','这一关快过了'];
+
+/* ---------- DOM ---------- */
+const stageEl = document.getElementById('stage');
+const fishEl = document.getElementById('fish');
+const fishInner = document.getElementById('fishInner');
+const handEl = document.getElementById('hand');
+const talkEl = document.getElementById('talk');
+const fxEl = document.getElementById('fx');
+const bannerEl = document.getElementById('banner');
+const overlay = document.getElementById('overlay');
+const ovEmoji = document.getElementById('ovEmoji');
+const ovTitle = document.getElementById('ovTitle');
+const ovDesc = document.getElementById('ovDesc');
+const ovRules = document.getElementById('ovRules');
+const ovBtns = document.getElementById('ovBtns');
+
+const scoreNum = document.getElementById('scoreNum');
+const perTouchEl = document.getElementById('perTouch');
+const touchNumEl = document.getElementById('touchNum');
+const stageNameEl = document.getElementById('stageName');
+const stageNeedEl = document.getElementById('stageNeed');
+const barFill = document.getElementById('barFill');
+const timeBar = document.getElementById('timeBar');
+const timeFill = document.getElementById('timeFill');
+const hintEl = document.getElementById('hint');
+const buffRowEl = document.getElementById('buffRow');
+const tipTitle = document.getElementById('tipTitle');
+const tipText = document.getElementById('tipText');
+const tipEmoji = document.getElementById('tipEmoji');
+const skillBar = document.getElementById('skillBar');
+const colorNowEl = document.getElementById('colorNow');
+const dotsEl = document.getElementById('dots');
+const miniDots = document.getElementById('miniDots');
+const statTime = document.getElementById('statTime');
+const statCombo = document.getElementById('statCombo');
+const modeTag = document.getElementById('modeTag');
+const btnSound = document.getElementById('btnSound');
+const btnRestart = document.getElementById('btnRestart');
+
+/* ---------- 游戏状态 ---------- */
+const G = {
+  mode: 'relax',        // relax | timed
+  playing: false,
+  paused: false,
+  stage: 0,             // 0..6
+  score: 0,
+  stageBase: 0,         // 进入本阶段时的分数
+  touches: 0,           // 总摸到次数
+  combo: 0,
+  maxCombo: 0,
+  lastPet: 0,
+  elapsed: 0,           // 游戏总时长
+  timeLeft: 0,
+  timeLimit: 0,
+  endless: false,       // 通关后继续
+  cooldown: 0,
+  soundOn: true
+};
+
+/* ---------- 鱼的位置状态 ---------- */
+const F = {
+  x: 0, y: 0, tx: 0, ty: 0, tmr: 0,
+  face: 1, tilt: 0, seed: Math.random() * 10, w: 170, hitR: 68,
+  dashCD: 0, dashUntil: 0, dashVx: 0, dashVy: 0,   // 冲刺
+  panicUntil: 0,                                   // 受惊加速
+  blinkUntil: 0, blinkNext: 1.2,                   // 隐身
+  freezeUntil: 0, wakeAt: 0,                       // 装死
+  sleepUntil: 0, sleepNext: 2.5,                   // 打瞌睡
+  tpNext: 3                                // 闪现
+};
+let W = 0, H = 0;
+
+/* ---------- 指针 ---------- */
+const P = { x: -9999, y: -9999, active: false, down: false, type: 'mouse' };
+
+/* ======================================================
+   音效（WebAudio 合成，无需素材）
+   ====================================================== */
+let ac = null;
+function ensureAudio(){
+  if (!ac){
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) ac = new Ctx();
+  }
+  if (ac && ac.state === 'suspended') ac.resume();
+}
+function tone(freq, dur, {type='sine', vol=0.16, delay=0, glide=null, attack=0.01}={}){
+  if (!G.soundOn || !ac) return;
+  const t0 = ac.currentTime + delay;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t0);
+  if (glide) o.frequency.exponentialRampToValueAtTime(glide, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(ac.destination);
+  o.start(t0); o.stop(t0 + dur + 0.03);
+}
+const PENTA = [523.25, 587.33, 659.25, 783.99, 880];
+function sfxTouch(){
+  ensureAudio();
+  const f = PENTA[Math.floor(Math.random()*PENTA.length)];
+  tone(f, 0.11, {type:'sine', vol:0.13});
+  tone(f*1.5, 0.16, {type:'triangle', vol:0.05, delay:0.02});
+  tone(220, 0.09, {type:'sine', vol:0.08, glide:150});   // 一点水声
+}
+function sfxLevelUp(){
+  const seq = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+  seq.forEach((f,i)=> tone(f, 0.22, {type:'triangle', vol:0.14, delay:i*0.09}));
+  tone(1568, 0.5, {type:'sine', vol:0.07, delay:0.45});
+}
+function sfxFail(){
+  [392, 330, 262].forEach((f,i)=> tone(f, 0.26, {type:'sawtooth', vol:0.08, delay:i*0.14}));
+}
+function sfxWin(){
+  const m = [523.25,659.25,783.99,1046.5,783.99,1046.5,1318.5];
+  m.forEach((f,i)=> tone(f, 0.3, {type:'triangle', vol:0.13, delay:i*0.13}));
+}
+function sfxClick(){ tone(660, 0.07, {type:'square', vol:0.05}); }
+
+/* ======================================================
+   初始化：颜色圆点 & 气泡
+   ====================================================== */
+function buildDots(){
+  dotsEl.innerHTML = COLORS.map((c,i)=>
+    `<div class="dot" data-i="${i}"><i style="background:${c.main}"></i><b>${c.short || c.name}</b></div>`
+  ).join('');
+  miniDots.innerHTML = COLORS.map((c,i)=>
+    `<i data-i="${i}" style="background:${c.main}"></i>`
+  ).join('');
+  refreshDots();
+}
+function refreshDots(){
+  const idx = G.endless ? COLORS.length - 1 : G.stage;
+  [...dotsEl.children].forEach((d,i)=>{
+    d.classList.toggle('locked', i > idx);
+    d.classList.toggle('active', i === idx);
+  });
+  [...miniDots.children].forEach((d,i)=>{
+    const on = i <= idx, cur = i === idx;
+    d.style.opacity = on ? 1 : .32;
+    d.style.transform = cur ? 'scale(1.55)' : 'scale(1)';
+    d.style.boxShadow = cur ? `0 0 0 2px #fff,0 0 0 4px ${COLORS[i].main}` : 'none';
+  });
+}
+function buildBubbles(){
+  const box = document.getElementById('bubbles');
+  box.innerHTML = '';
+  for (let i=0;i<22;i++){
+    const b = document.createElement('div');
+    b.className = 'bub';
+    const s = 4 + Math.random()*12;
+    b.style.width = s+'px'; b.style.height = s+'px';
+    b.style.left = (Math.random()*100)+'%';
+    b.style.animationDuration = (7 + Math.random()*9)+'s';
+    b.style.animationDelay = (-Math.random()*14)+'s';
+    b.style.setProperty('--drift', (Math.random()*60-30)+'px');
+    box.appendChild(b);
+  }
+}
+
+/* ======================================================
+   应用颜色
+   ====================================================== */
+function applyColor(idx){
+  const c = COLORS[Math.min(idx, COLORS.length-1)];
+  fishEl.style.setProperty('--fish-light', c.light);
+  fishEl.style.setProperty('--fish-main',  c.main);
+  fishEl.style.setProperty('--fish-dark',  c.dark);
+  fishEl.style.setProperty('--fish-soft',  c.soft);
+  fishEl.style.setProperty('--fish-line',  c.line);
+  colorNowEl.textContent = c.name;
+  barFill.classList.toggle('warm', idx >= 3);
+  fishEl.classList.toggle('rainbow', idx === COLORS.length - 1);
+}
+
+/* ======================================================
+   尺寸 & 重置位置
+   ====================================================== */
+function measure(){
+  const r = stageEl.getBoundingClientRect();
+  W = r.width; H = r.height;
+  const base = Math.min(Math.max(Math.min(W,H)*0.42, 118), 200);
+  F.w = Math.round(base);
+  fishEl.style.width = F.w + 'px';
+  F.hitR = Math.round(F.w * 0.42);
+}
+function clampFish(){
+  const m = F.hitR * 0.9;
+  F.x = Math.min(Math.max(F.x, m), Math.max(m+1, W - m));
+  F.y = Math.min(Math.max(F.y, m), Math.max(m+1, H - m));
+}
+function resetFishPos(){
+  F.x = W * 0.45; F.y = H * 0.46;
+  F.tx = W * 0.7; F.ty = H * 0.4; F.tmr = 1;
+  F.face = 1; F.tilt = 0;
+  F.dashCD = 0; F.dashUntil = 0; F.panicUntil = 0;
+  F.freezeUntil = 0; F.wakeAt = 0;
+  F.sleepUntil = 0; F.sleepNext = tGlobal + 2.5;
+  F.tpNext = tGlobal + 3;
+  F.blinkNext = tGlobal + 2.5;
+  fishEl.classList.remove('ghost','sleep');
+  renderFish();
+}
+function renderFish(){
+  fishEl.style.transform = `translate3d(${F.x - F.w/2}px, ${F.y - F.w*0.325}px, 0)`;
+  fishInner.style.transform = `scaleX(${F.face}) rotate(${F.tilt}deg)`;
+}
+
+/* ======================================================
+   难度曲线
+   ====================================================== */
+function tune(){
+  const i = G.stage;
+  const sc = Math.min(1, Math.max(0.62, W / 620));   // 小屏按比例放慢，才摸得到
+  return {
+    wander: (30 + i*7) * sc,           // 平时游速
+    flee:   (112 + i*15) * sc * (i >= 1 ? 1.2 : 1),   // 被吓到时的速度（橙鱼起 +20%）
+    radius: (84 + i*5) * (i >= 2 ? 1.3 : 1),          // 感知半径（黄鱼起 +30%）
+    jitter: 0.9 + i*0.12,
+    dash:   i >= 3,                    // 绿：闪避冲刺
+    circle: i >= 4,                    // 青：绕手而游
+    panic:  i >= 5,                    // 蓝：受惊加速
+    blink:  i >= 6,                    // 紫：偶尔隐身
+    feign:  i >= 7,                    // 粉：装死躲人
+    doze:   i >= 8,                    // 白：打瞌睡
+    coin:   i >= 9,                    // 金：掉金币
+    teleport: i >= 10                  // 彩虹：瞬间闪现
+  };
+}
+
+/* ======================================================
+   主循环
+   ====================================================== */
+let lastT = performance.now();
+let tGlobal = 0;
+
+function loop(now){
+  const dt = Math.min((now - lastT)/1000, 0.05);
+  lastT = now;
+  tGlobal += dt;
+
+  if (G.playing && !G.paused){
+    G.elapsed += dt;
+    if (G.cooldown > 0) G.cooldown -= dt;
+    if (G.combo > 0 && G.elapsed - G.lastPet > 1.6) G.combo = 0;   // 手停下来，连摸就断
+    moveFish(dt);
+    if (G.mode === 'timed' && !G.endless) tickTimer(dt);
+    updateHudLight();
+  }
+  requestAnimationFrame(loop);
+}
+
+function boundsFix(){
+  const m = F.hitR * 0.85;
+  if (F.x < m){ F.x = m; F.tx = Math.min(W-m, W*0.8); }
+  if (F.x > W - m){ F.x = W - m; F.tx = Math.max(m, W*0.2); }
+  if (F.y < m){ F.y = m; F.ty = Math.min(H-m, H*0.8); }
+  if (F.y > H - m){ F.y = H - m; F.ty = Math.max(m, H*0.2); }
+}
+function talkFollow(){
+  if (talkEl.classList.contains('on')){
+    talkEl.style.left = F.x + 'px';
+    talkEl.style.top = (F.y - F.w*0.42) + 'px';
+    talkEl.style.transform = 'translate(-50%,-118%) scale(1)';
+  }
+}
+
+function dashAway(){
+  const px = F.x - P.x, py = F.y - P.y;
+  const pd = Math.hypot(px, py) || 1;
+  const side = Math.random() < 0.5 ? 1 : -1;
+  let dx = px/pd * 0.75 - py/pd * 0.7 * side;
+  let dy = py/pd * 0.75 + px/pd * 0.7 * side;
+  const dn = Math.hypot(dx, dy) || 1;
+  const sp = tune().flee * 2.6;
+  F.dashVx = dx / dn * sp;
+  F.dashVy = dy / dn * sp;
+  F.dashUntil = tGlobal + 0.24;
+  F.dashCD = 1.1;
+  sparkle(F.x, F.y, 6, false);
+}
+
+function teleportFish(){
+  sparkle(F.x, F.y, 8, false);
+  let nx = F.x, ny = F.y;
+  for (let i = 0; i < 12; i++){
+    const m = F.hitR * 1.3;
+    nx = m + Math.random() * Math.max(1, W - m*2);
+    ny = m + Math.random() * Math.max(1, H - m*2);
+    if (Math.hypot(nx - P.x, ny - P.y) > F.hitR * 2.6) break;
+  }
+  F.x = nx; F.y = ny; F.tx = nx; F.ty = ny; F.tmr = 1;
+  for (let i = 0; i < 7; i++){
+    sparkle(nx + (Math.random()*44-22), ny + (Math.random()*44-22), 2, false);
+  }
+  popScore(nx, ny - 8, '嗖！');
+  rippleAt(nx, ny);
+}
+
+function moveFish(dt){
+  const t = tune();
+  const now = tGlobal;
+
+  /* --- 粉鱼：装死结束的一瞬间猛蹿 --- */
+  if (F.wakeAt && now >= F.wakeAt){
+    F.wakeAt = 0;
+    dashAway();
+  }
+
+  /* --- 白鱼：定时打瞌睡 --- */
+  if (t.doze && now >= F.sleepNext){
+    F.sleepUntil = now + 1.3;
+    F.sleepNext  = now + 5.4;
+    fishEl.classList.add('sleep');
+    setTimeout(()=> fishEl.classList.remove('sleep'), 1350);
+  }
+
+  /* --- 装死 / 睡着：一动不动 --- */
+  if (now < F.freezeUntil || now < F.sleepUntil){
+    renderFish();
+    talkFollow();
+    return;
+  }
+
+  /* --- 彩虹鱼：带泡泡闪现 --- */
+  if (t.teleport && now >= F.tpNext){
+    F.tpNext = now + 4.2;
+    teleportFish();
+  }
+
+  /* --- 紫鱼：偶尔隐身（半透明 + 加速） --- */
+  if (t.blink && now >= F.blinkNext){
+    F.blinkUntil = now + 1.15;
+    F.blinkNext  = now + 4.6;
+    fishEl.classList.add('ghost');
+    setTimeout(()=> fishEl.classList.remove('ghost'), 1160);
+    sparkle(F.x, F.y, 5, true);
+  }
+  const ghost = t.blink && now < F.blinkUntil;
+  const panic = now < F.panicUntil;
+  const spd = (ghost ? 1.35 : 1) * (panic ? 1.55 : 1);
+
+  /* --- 绿鱼：冲刺中，直线窜 --- */
+  if (now < F.dashUntil){
+    F.x += F.dashVx * dt;
+    F.y += F.dashVy * dt;
+    if (Math.random() < 0.25) sparkle(F.x, F.y, 2, true);
+    boundsFix();
+    if (Math.abs(F.dashVx) > 1) F.face = F.dashVx > 0 ? 1 : -1;
+    F.tilt += (Math.max(-16, Math.min(16, -F.dashVy*0.35)) - F.tilt) * Math.min(1, dt*6);
+    renderFish();
+    talkFollow();
+    return;
+  }
+  F.dashCD -= dt;
+
+  /* --- 漫游目标 --- */
+  F.tmr -= dt;
+  if (F.tmr <= 0){
+    const m = F.hitR * 1.2;
+    F.tx = m + Math.random() * Math.max(1, W - m*2);
+    F.ty = m + Math.random() * Math.max(1, H - m*2);
+    F.tmr = (1.1 + Math.random() * 1.4) / t.jitter;
+  }
+
+  /* --- 朝目标游 --- */
+  const dx = F.tx - F.x, dy = F.ty - F.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  const step = Math.min(t.wander * dt, dist);
+  let mx = dx / dist * step, my = dy / dist * step;
+
+  /* --- 躲手 --- */
+  if (P.active){
+    const px = F.x - P.x, py = F.y - P.y;
+    const pd = Math.hypot(px, py) || 0.001;
+    if (pd < t.radius){
+      const k = 1 - pd / t.radius;           // 越近越慌
+      let nx = px / pd, ny = py / pd;        // 远离手的方向
+
+      /* 青鱼：不正面后退，绕着你的手打转 */
+      if (t.circle){
+        let tx = -ny, ty = nx;
+        const cx = W/2 - F.x, cy = H/2 - F.y;
+        if (tx*cx + ty*cy < 0){ tx = -tx; ty = -ty; }   // 选朝开阔水域那侧
+        nx = nx*0.4 + tx*0.9;
+        ny = ny*0.4 + ty*0.9;
+        const n = Math.hypot(nx, ny) || 1;
+        nx /= n; ny /= n;
+      }
+
+      mx += nx * t.flee * k * spd * dt;
+      my += ny * t.flee * k * spd * dt;
+
+      // 顺势把漫游目标改到逃跑方向，保持逃跑姿势
+      F.tx = F.x + nx * 130;
+      F.ty = F.y + ny * 130;
+      F.tmr = 0.7;
+      if (Math.random() < 0.05) sparkle(F.x, F.y - 10, 2, true);
+
+      /* 绿鱼：手贴太近就蹿一段 */
+      if (t.dash && F.dashCD <= 0 && pd < t.radius * 0.52){
+        F.dashCD = 1.35;
+        const side = Math.random() < 0.5 ? 1 : -1;
+        let ddx = nx * 0.62 + (-ny) * side * 0.85;
+        let ddy = ny * 0.62 + ( nx) * side * 0.85;
+        const dn = Math.hypot(ddx, ddy) || 1;
+        const dspeed = t.flee * 2.7;
+        F.dashVx = ddx / dn * dspeed;
+        F.dashVy = ddy / dn * dspeed;
+        F.dashUntil = now + 0.2;
+        sparkle(F.x, F.y, 5, true);
+      }
+    }
+  }
+
+  F.x += mx; F.y += my;
+  boundsFix();
+
+  /* --- 朝向与倾斜 --- */
+  if (Math.abs(mx) > 0.4) F.face = mx > 0 ? 1 : -1;
+  const targetTilt = Math.max(-14, Math.min(14, -my * 0.5));
+  F.tilt += (targetTilt - F.tilt) * Math.min(1, dt * 3);
+
+  renderFish();
+  talkFollow();
+}
+
+/* ======================================================
+   摸鱼判定
+   ====================================================== */
+function setPointerFromEvent(e){
+  const r = stageEl.getBoundingClientRect();
+  P.x = e.clientX - r.left;
+  P.y = e.clientY - r.top;
+  P.type = e.pointerType || 'mouse';
+  P.active = true;
+  placeHand();
+}
+function placeHand(){
+  handEl.style.left = P.x + 'px';
+  handEl.style.top = P.y + 'px';
+  handEl.classList.add('on');
+}
+function hideHand(){
+  handEl.classList.remove('on','press');
+}
+
+function tryPet(){
+  if (!G.playing || G.paused || G.cooldown > 0) return;
+  if (tGlobal < F.freezeUntil){          // 它正在装死，摸不到
+    G.cooldown = 0.28;
+    miniToast(P.x, P.y - 26, '它在装死…');
+    tone(300, 0.1, {type:'sine', vol:0.05, glide:220});
+    return;
+  }
+  const d = Math.hypot(F.x - P.x, F.y - P.y);
+  if (d > F.hitR) return;
+
+  G.cooldown = 0.11;
+  petFish();
+}
+
+function petFish(){
+  const per = G.endless ? COLORS.length : G.stage + 1;
+  let line = null;
+  G.score += per;
+  G.touches += 1;
+  G.combo += 1;
+  G.maxCombo = Math.max(G.maxCombo, G.combo);
+  G.lastPet = G.elapsed;
+
+  sfxTouch();
+  fishEl.classList.add('happy');
+  clearTimeout(petFish._t);
+  petFish._t = setTimeout(()=> fishEl.classList.remove('happy'), 380);
+
+  popScore(P.x, P.y, '+' + per);
+  rippleAt(P.x, P.y);
+  sparkle(P.x, P.y, 7, false);
+  if (G.stage >= 5) F.panicUntil = tGlobal + 0.9;   // 蓝鱼：被摸到就惊慌逃开
+
+  /* 白鱼：睡着时摸它，额外 +2 分（趁它打瞌睡偷偷加分） */
+  if (G.stage >= 8 && tGlobal < F.sleepUntil){
+    G.score += 2;
+    popScore(P.x + 16, P.y - 30, '💤 +2');
+  }
+  /* 金鱼：每摸 5 下掉一颗金币，额外 +10 分 */
+  if (G.stage >= 9 && G.touches % 5 === 0){
+    G.score += 10;
+    coinFx(P.x, P.y);
+  }
+  /* 粉鱼：被摸到就装死一下（装死期间摸不到，醒来再窜走） */
+  if (G.stage >= 7 && tGlobal >= F.freezeUntil){
+    F.freezeUntil = tGlobal + 1.0;
+    F.wakeAt = F.freezeUntil;
+    fishEl.classList.add('sleep');
+    setTimeout(()=> fishEl.classList.remove('sleep'), 1040);
+    line = '装死一下…';
+  }
+  if (Math.random() < 0.5){
+    const w = 2 + Math.floor(Math.random()*3);
+    for (let i=0;i<w;i++) heart(P.x + (Math.random()*50-25), P.y);
+  }
+  talk(line || sayLine());
+  handEl.classList.add('press');
+  setTimeout(()=> handEl.classList.remove('press'), 130);
+
+  updateHud(true);
+
+  if (!G.endless && stageProgress() >= stageGoal()) levelUp();
+}
+
+function sayLine(){
+  if (G.combo >= 6 && Math.random() < 0.55) return COMBO_LINES[Math.floor(Math.random()*COMBO_LINES.length)];
+  return LINES[Math.floor(Math.random()*LINES.length)];
+}
+function talk(text){
+  talkEl.textContent = text;
+  talkEl.style.left = F.x + 'px';
+  talkEl.style.top = (F.y - F.w*0.42) + 'px';
+  talkEl.classList.add('on');
+  clearTimeout(talk._t);
+  talk._t = setTimeout(()=> talkEl.classList.remove('on'), 1100);
+}
+
+/* ======================================================
+   特效
+   ====================================================== */
+function rippleAt(x, y){
+  const r = document.createElement('div');
+  r.className = 'ripple';
+  r.style.left = x + 'px'; r.style.top = y + 'px';
+  fxEl.appendChild(r);
+  setTimeout(()=> r.remove(), 600);
+}
+function popScore(x, y, text){  const d = document.createElement('div');
+  d.className = 'pop';
+  d.textContent = text;
+  d.style.left = x + 'px'; d.style.top = y + 'px';
+  fxEl.appendChild(d);
+  setTimeout(()=> d.remove(), 900);
+}
+function sparkle(x, y, n, quiet){
+  const palette = ['#ffffff','#c9f7ff','#ffe9b0','#ffd0e0'];
+  for (let i=0;i<n;i++){
+    const s = document.createElement('div');
+    s.className = 'spark';
+    const size = 5 + Math.random()*8;
+    s.style.width = size+'px'; s.style.height = size+'px';
+    s.style.left = x + 'px'; s.style.top = y + 'px';
+    s.style.background = palette[Math.floor(Math.random()*palette.length)];
+    s.style.boxShadow = '0 0 8px rgba(255,255,255,.8)';
+    s.style.setProperty('--dx', (Math.random()*90-45)+'px');
+    s.style.setProperty('--dy', (Math.random()*90-45)+'px');
+    fxEl.appendChild(s);
+    setTimeout(()=> s.remove(), 850);
+  }
+  if (!quiet) return;
+}
+function heart(x, y){
+  const d = document.createElement('div');
+  d.className = 'heart';
+  d.textContent = ['💗','💛','💙','💜'][Math.floor(Math.random()*4)];
+  d.style.left = x+'px'; d.style.top = y+'px';
+  d.style.setProperty('--dx', (Math.random()*50-25)+'px');
+  fxEl.appendChild(d);
+  setTimeout(()=> d.remove(), 1050);
+}
+function miniToast(x, y, text){
+  const d = document.createElement('div');
+  d.className = 'toast';
+  d.textContent = text;
+  d.style.left = x + 'px'; d.style.top = y + 'px';
+  fxEl.appendChild(d);
+  setTimeout(()=> d.remove(), 720);
+}
+function coinFx(x, y){
+  const d = document.createElement('div');
+  d.className = 'coin';
+  d.textContent = '🪙';
+  d.style.left = x + 'px'; d.style.top = y + 'px';
+  fxEl.appendChild(d);
+  setTimeout(()=> d.remove(), 980);
+  popScore(x + 30, y - 20, '+10');
+}
+function banner(text, ms=1500){
+  bannerEl.innerHTML = text;
+  bannerEl.classList.add('on');
+  clearTimeout(banner._t);
+  banner._t = setTimeout(()=> bannerEl.classList.remove('on'), ms);
+}
+
+/* ======================================================
+   关卡推进
+   ====================================================== */
+function renderBuff(){
+  const idx = Math.min(G.stage, COLORS.length - 1);
+  tipTitle.textContent = idx === 0 ? '本阶段强化' : '本关新强化';
+  tipEmoji.textContent = BUFFS[idx].icon;
+  tipText.textContent = G.endless ? '全部强化都在身上，随便摸吧～' : BUFFS[idx].tip;
+
+  // 技能条：已解锁的亮起，未解锁的灰掉
+  skillBar.innerHTML = BUFFS.map((b,i)=>{
+    const on = G.endless || i <= idx;
+    return `<span class="${on ? 'on' : ''}${i === idx && !G.endless ? ' now' : ''}" title="${b.tip}">${b.icon}</span>`;
+  }).join('');
+
+  // 本阶段栏只显示最新那个强化，避免面板过长
+  if (G.endless){
+    buffRowEl.innerHTML = `<span class="buff-chip new">${BUFFS[BUFFS.length-1].icon} ${BUFFS[BUFFS.length-1].text}</span>`;
+  } else {
+    buffRowEl.innerHTML = `<span class="buff-chip${idx === 0 ? '' : ' new'}">${BUFFS[idx].icon} ${BUFFS[idx].text}</span>`;
+  }
+}
+function stageGoal(){ return (G.stage + 1) * TOUCH_PER_STAGE; }
+function stageProgress(){ return G.score - G.stageBase; }
+
+function levelUp(){
+  if (G.stage >= COLORS.length - 1){
+    winGame();
+    return;
+  }
+  const fromC = COLORS[G.stage], toC = COLORS[G.stage + 1];
+  G.stage += 1;
+  G.stageBase = G.score;
+  G.stage = Math.min(G.stage, COLORS.length - 1);
+
+  applyColor(G.stage);
+  sfxLevelUp();
+  refreshDots();
+  renderBuff();
+
+  // 变色特效
+  banner(`✨ 变色啦 ✨<br>${fromC.fishName} → <b style="color:${toC.main}">${toC.fishName}</b><br><span class="banner-buff">新技能 ${BUFFS[G.stage].icon} ${BUFFS[G.stage].text}</span>`, 2100);
+  for (let i=0;i<26;i++){
+    setTimeout(()=>{
+      sparkle(F.x + (Math.random()*F.w - F.w/2), F.y + (Math.random()*F.w*0.6 - F.w*0.3), 2, false);
+    }, i*35);
+  }
+  fishEl.classList.add('happy');
+  setTimeout(()=> fishEl.classList.remove('happy'), 700);
+
+  // 换阶段后给一点缓冲，鱼先躲开
+  F.x = W * (Math.random() > 0.5 ? 0.3 : 0.7);
+  F.y = H * (0.35 + Math.random()*0.3);
+  F.tx = F.x; F.ty = F.y; F.tmr = 0.3;
+
+  if (G.mode === 'timed'){
+    G.timeLimit = BASE_TIME + G.stage * TIME_STEP;
+    G.timeLeft = G.timeLimit;
+    timeBar.style.display = 'block';
+  }
+  updateHud(true);
+}
+
+function winGame(){
+  G.paused = true;
+  G.playing = false;
+  sfxWin();
+  showOverlay({
+    emoji: '🎉🐟',
+    title: '摸鱼大师！',
+    desc: `十一种颜色全部解锁，小彩虹鱼已经会隐身、冲刺、装死、闪现了。<br>总分 <em>${G.score}</em>，摸了 <em>${G.touches}</em> 下，用时 <em>${fmt(G.elapsed)}</em>。`,
+    rules: false,
+    buttons: [
+      {label:'🌊 再摸一会', sub:'无尽模式', mode:'endless', main:true},
+      {label:'↻ 重新开始', sub:'从头来', mode:'restart'}
+    ]
+  });
+}
+
+/* ======================================================
+   限时模式
+   ====================================================== */
+function tickTimer(dt){
+  G.timeLeft -= dt;
+  const pct = Math.max(0, G.timeLeft / G.timeLimit);
+  timeFill.style.width = (pct*100) + '%';
+  timeFill.style.background = pct < 0.3
+    ? 'linear-gradient(90deg,#ff6b6b,#ff3b3b)'
+    : 'linear-gradient(90deg,#ffb86b,#ff8f6b)';
+  if (G.timeLeft <= 0) failStage();
+}
+function failStage(){
+  G.paused = true;
+  sfxFail();
+  const c = COLORS[G.stage];
+  showOverlay({
+    emoji: '💨🐟',
+    title: '鱼溜走了！',
+    desc: `时间到，${c.fishName}溜进礁石缝里了。<br>本阶段分数回到起点（<em>${G.stageBase}</em> 分），重新摸这一关吧。`,
+    rules: false,
+    buttons: [
+      {label:'↻ 再来一次', sub:'重摸本关', mode:'retry', main:true},
+      {label:'😌 换悠闲模式', sub:'不赶时间', mode:'relax'}
+    ]
+  });
+}
+
+/* ======================================================
+   HUD 刷新
+   ====================================================== */
+function updateHud(pump){
+  const per = G.endless ? COLORS.length : G.stage + 1;
+  scoreNum.textContent = G.score;
+  if (pump){
+    scoreNum.classList.add('pump');
+    setTimeout(()=> scoreNum.classList.remove('pump'), 140);
+  }
+  perTouchEl.textContent = '+' + per;
+  touchNumEl.textContent = G.touches;
+  statTime.textContent = fmt(G.elapsed);
+  statCombo.textContent = G.maxCombo;
+
+  const c = COLORS[Math.min(G.stage, COLORS.length-1)];
+  if (G.endless){
+    stageNameEl.textContent = '无尽摸鱼 · 小彩虹鱼';
+    stageNeedEl.textContent = '一直摸';
+    barFill.style.width = '100%';
+    hintEl.textContent = '已经没有下一关了，随便摸吧～';
+  } else {
+    const goal = stageGoal();
+    stageNameEl.textContent = `第 ${G.stage+1} / ${COLORS.length} 阶段 · ${c.fishName}`;
+    stageNeedEl.textContent = `${stageProgress()} / ${goal}`;
+    barFill.style.width = Math.min(100, stageProgress() / goal * 100) + '%';
+    const isLast = G.stage === COLORS.length - 1;
+    const left = Math.max(0, goal - stageProgress());
+    hintEl.textContent = G.mode === 'timed'
+      ? `剩 ${Math.max(0, Math.ceil(G.timeLeft))} 秒，还差 ${left} 分${isLast ? '通关' : '变色'}`
+      : (isLast ? `摸够 ${goal} 分就通关，之后随便摸` : `摸够 ${goal} 分就能让小鱼换个颜色`);
+  }
+  colorNowEl.textContent = c.name;
+}
+function updateHudLight(){
+  if (G.mode === 'timed' && !G.endless && G.playing){
+    const left = Math.max(0, stageGoal() - stageProgress());
+    const isLast = G.stage === COLORS.length - 1;
+    hintEl.textContent = `剩 ${Math.max(0, Math.ceil(G.timeLeft))} 秒，还差 ${left} 分${isLast ? '通关' : '变色'}`;
+  }
+  statTime.textContent = fmt(G.elapsed);
+}
+function fmt(s){
+  const m = Math.floor(s/60), sec = Math.floor(s%60);
+  return String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
+}
+
+/* ======================================================
+   遮罩 / 开始 / 重开
+   ====================================================== */
+function showOverlay({emoji, title, desc, rules, buttons}){
+  ovEmoji.textContent = emoji;
+  ovTitle.textContent = title;
+  ovDesc.innerHTML = desc;
+  ovRules.style.display = rules === false ? 'none' : 'flex';
+  ovBtns.innerHTML = buttons.map(b=>
+    `<button class="ov-btn ${b.main?'main':''}" data-mode="${b.mode}">${b.label}${b.sub?`<span class="sm">${b.sub}</span>`:''}</button>`
+  ).join('');
+  overlay.classList.remove('hide');
+  // 遮罩出现时收起手、停掉鱼的警觉
+  P.active = false; P.down = false; hideHand();
+}
+function hideOverlay(){ overlay.classList.add('hide'); }
+function overlayHidden(){ return overlay.classList.contains('hide'); }
+function syncModeTag(){
+  modeTag.textContent = G.mode === 'timed' ? '限时挑战' : (G.endless ? '无尽' : '悠闲模式');
+  modeTag.style.background = G.mode === 'timed' ? '#ffe8e0' : '#e6f6fa';
+  modeTag.style.color = G.mode === 'timed' ? '#e8703a' : '#2196b4';
+}
+
+function startGame(mode){
+  ensureAudio();
+  if (mode === 'relax' || mode === 'timed' || mode === 'endless') G.mode = mode;
+  G.playing = true;
+  G.paused = false;
+  G.endless = (mode === 'endless');
+  G.score = 0; G.stageBase = 0; G.touches = 0; G.combo = 0; G.maxCombo = 0; G.elapsed = 0;
+  G.stage = 0; G.cooldown = 0; G.timeLeft = 0; G.timeLimit = 0;
+
+  if (G.endless){
+    G.stage = COLORS.length - 1;
+    applyColor(G.stage);
+    timeBar.style.display = 'none';
+  } else {
+    applyColor(0);
+    if (G.mode === 'timed'){
+      G.timeLimit = BASE_TIME;
+      G.timeLeft = BASE_TIME;
+      timeBar.style.display = 'block';
+      timeFill.style.width = '100%';
+    } else {
+      timeBar.style.display = 'none';
+    }
+  }
+  refreshDots();
+  renderBuff();
+  measure(); resetFishPos();
+  hideOverlay();
+  syncModeTag();
+  updateHud(true);
+  if (!G.endless) banner(G.mode === 'timed' ? '⏱ 限时开始！快摸～' : '🐾 慢慢摸，不着急', 1300);
+}
+function retryStage(){
+  G.score = G.stageBase;
+  G.paused = false;
+  G.playing = true;
+  G.timeLeft = G.timeLimit || BASE_TIME;
+  timeFill.style.width = '100%';
+  hideOverlay();
+  updateHud(true);
+  banner('就这一关，重来！', 1200);
+}
+
+/* ======================================================
+   事件绑定
+   ====================================================== */
+stageEl.addEventListener('pointerdown', e=>{
+  e.preventDefault();
+  ensureAudio();
+  if (!overlayHidden()) return;          // 遮罩上的按钮不穿透到池塘
+  P.down = true;
+  setPointerFromEvent(e);
+  tryPet();
+}, {passive:false});
+
+stageEl.addEventListener('pointermove', e=>{
+  if (!overlayHidden()) return;
+  setPointerFromEvent(e);
+  if (P.down) tryPet();
+});
+
+stageEl.addEventListener('pointerenter', e=>{
+  if (!overlayHidden()) return;
+  if ((e.pointerType || 'mouse') === 'mouse') setPointerFromEvent(e);
+});
+stageEl.addEventListener('pointerleave', e=>{
+  if ((e.pointerType || 'mouse') === 'mouse'){ P.active = false; hideHand(); P.down = false; }
+});
+window.addEventListener('pointerup', ()=>{
+  P.down = false;
+  if (P.type !== 'mouse'){ P.active = false; hideHand(); }
+});
+window.addEventListener('contextmenu', e=> e.preventDefault());
+
+/* 遮罩按钮（事件委托） */
+ovBtns.addEventListener('click', e=>{
+  const b = e.target.closest('.ov-btn');
+  if (!b) return;
+  sfxClick();
+  const m = b.dataset.mode;
+  if (m === 'cancel'){
+    hideOverlay();
+    if (G.touches > 0 || G.score > 0){ G.playing = true; G.paused = false; syncModeTag(); }
+    else { startGame('relax'); }
+    return;
+  }
+  if (m === 'restart'){ startGame(G.mode === 'timed' ? 'timed' : 'relax'); }
+  else if (m === 'retry'){ retryStage(); }
+  else if (m === 'relax'){ startGame('relax'); }
+  else { startGame(m); }
+});
+
+btnRestart.addEventListener('click', ()=>{
+  sfxClick();
+  showOverlay({
+    emoji: '🐟',
+    title: '重新开始？',
+    desc: '当前分数会清零，小鱼回到红色。',
+    rules: false,
+    buttons: [
+      {label:'🐾 悠闲模式', sub:'慢慢摸', mode:'relax', main:true},
+      {label:'⏱ 限时挑战', sub:'卡点上岸', mode:'timed'},
+      {label:'↩ 算了', sub:'继续摸', mode:'cancel'}
+    ]
+  });
+  G.playing = false;
+  G.paused = true;
+});
+btnSound.addEventListener('click', ()=>{
+  G.soundOn = !G.soundOn;
+  btnSound.textContent = G.soundOn ? '🔊' : '🔇';
+  if (G.soundOn){ ensureAudio(); sfxClick(); }
+});
+
+window.addEventListener('resize', ()=>{
+  measure(); clampFish(); renderFish();
+});
+window.addEventListener('blur', ()=>{ P.active = false; hideHand(); });
+
+/* ======================================================
+   启动
+   ====================================================== */
+buildDots();
+buildBubbles();
+applyColor(0);
+measure();
+G.stage = 0;
+applyColor(0);
+resetFishPos();
+renderBuff();
+updateHud(false);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
