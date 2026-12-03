@@ -150,6 +150,37 @@ body{
   100%{transform:translate(-50%,-95%) scale(.95);opacity:0;}
 }
 
+/* ================= 机关鱼（高级鱼：要用特定手势） ================= */
+.boss{
+  position:absolute;left:0;top:0;width:230px;z-index:5;
+  pointer-events:none;opacity:0;
+  transition:opacity .28s ease;
+  will-change:transform;
+  --fish-light:#d3e6ff;--fish-main:#7f9dff;--fish-dark:#4257c9;--fish-soft:#a9bdff;--fish-line:#32409a;
+  filter:drop-shadow(0 12px 18px rgba(20,40,90,.42));
+}
+.boss.on{opacity:1;}
+.boss svg{width:100%;display:block;}
+.boss .ring{
+  position:absolute;left:50%;top:50%;width:104%;height:104%;
+  transform:translate(-50%,-50%);border-radius:50%;
+  border:2px dashed rgba(255,255,255,.72);
+  animation:bossRing 3.2s linear infinite;
+}
+@keyframes bossRing{0%{transform:translate(-50%,-50%) rotate(0)}100%{transform:translate(-50%,-50%) rotate(360deg)}}
+.boss .tag{
+  position:absolute;left:50%;top:-34px;transform:translateX(-50%);
+  display:flex;align-items:center;gap:5px;white-space:nowrap;
+  background:rgba(255,255,255,.96);border-radius:12px;padding:4px 10px;
+  font-size:12.5px;font-weight:800;color:#2f3f9e;
+  box-shadow:0 8px 16px -8px rgba(20,40,90,.7),inset 0 0 0 1px #d5ddff;
+}
+.boss .tag b{font-size:16px;line-height:1;}
+.boss .timer{position:absolute;left:6%;right:6%;bottom:-10px;height:4px;border-radius:4px;background:rgba(255,255,255,.45);overflow:hidden;}
+.boss .timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#8fa8ff,#4356cf);}
+.boss.shake #bossSvg{animation:bossWrong .22s ease;}
+@keyframes bossWrong{0%,100%{transform:translateX(0)}35%{transform:translateX(-7px)}70%{transform:translateX(7px)}}
+
 /* ================= 手 ================= */
 .hand{
   position:absolute;z-index:7;width:84px;height:84px;
@@ -457,6 +488,8 @@ body{
   .btn.icon{width:32px;}
   .banner{max-width:88%;padding:10px 14px;font-size:16px;border-radius:16px;}
   .banner-buff{font-size:11.5px;padding:3px 9px;margin-top:6px;white-space:nowrap;}
+  .boss .tag{font-size:10.5px;padding:3px 8px;top:-28px;gap:4px;}
+  .boss .tag b{font-size:14px;}
 }
 </style>
 </head>
@@ -519,6 +552,14 @@ body{
       </div>
     </div>
 
+    <!-- 机关鱼：要用手势才吃的高级鱼 -->
+    <div class="boss" id="boss">
+      <div class="ring"></div>
+      <div id="bossSvg"></div>
+      <div class="tag" id="bossTag"><b>↔</b>横刀切</div>
+      <div class="timer"><i id="bossTimer"></i></div>
+    </div>
+
     <!-- 手 -->
     <div class="hand" id="hand">
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
@@ -553,12 +594,13 @@ body{
       <div class="ov-desc" id="ovDesc">
         把鼠标（或手指）当手，去<b>摸摸这条小鱼</b>。它有点机灵，手一靠近就会躲开。<br>
         每摸到一下有分，攒够<b>本阶段指标</b>就过关，小鱼会换一种颜色。<br>
-        每换一种颜色，它都会变强一点：<b>更快、更警觉、会冲刺、会隐身</b>……
+        第 4 关起会游来一条<b>机关鱼</b>（蓝色那条），戳它没用，得照着它头顶的手势来一刀。
       </div>
       <div class="rules" id="ovRules">
         <span class="rule">🎨 红橙黄绿青蓝紫 → 粉白金华彩</span>
         <span class="rule">⚡ 变色后每摸一下多 +1 分</span>
         <span class="rule">🎁 每次变色，小鱼多一个强化</span>
+        <span class="rule">🗡 ↔ 横切 · ↕ 竖切 · ↗ 斜切 · 🌀 画圈 · ⚡ Z字 · 🤲 搓一搓</span>
       </div>
       <div class="ov-btns" id="ovBtns">
         <button class="ov-btn main" data-mode="relax">🐾 悠闲模式<span class="sm">慢慢摸</span></button>
@@ -698,6 +740,15 @@ const statCombo = document.getElementById('statCombo');
 const modeTag = document.getElementById('modeTag');
 const btnSound = document.getElementById('btnSound');
 const btnRestart = document.getElementById('btnRestart');
+const bossEl = document.getElementById('boss');
+const bossSvg = document.getElementById('bossSvg');
+const bossTag = document.getElementById('bossTag');
+const bossTimer = document.getElementById('bossTimer');
+
+/* 机关鱼外观：复用小鱼身体，换个色系（id 加后缀避免与本体冲突） */
+bossSvg.innerHTML = fishEl.querySelector('svg').outerHTML
+  .replace(/id="bodyGrad"/g, 'id="bodyGradB"').replace(/url\(#bodyGrad\)/g, 'url(#bodyGradB)')
+  .replace(/id="finGrad"/g,  'id="finGradB"').replace(/url\(#finGrad\)/g,  'url(#finGradB)');
 
 /* ---------- 游戏状态 ---------- */
 const G = {
@@ -717,6 +768,7 @@ const G = {
   timeLimit: 0,
   endless: false,       // 通关后继续
   cooldown: 0,
+  bossKO: 0,            // 斩掉了几条机关鱼
   soundOn: true
 };
 
@@ -911,6 +963,8 @@ function loop(now){
     if (G.cooldown > 0) G.cooldown -= dt;
     if (G.combo > 0 && G.elapsed - G.lastPet > 1.6) G.combo = 0;   // 手停下来，连摸就断
     moveFish(dt);
+    updateBoss(dt);
+    if (!B.on && B.nextAt > 0 && tGlobal >= B.nextAt) spawnBoss();
     if (G.mode === 'timed' && !G.endless) tickTimer(dt);
     updateHudLight();
   }
@@ -1122,6 +1176,19 @@ function tryPet(){
     tone(300, 0.1, {type:'sine', vol:0.05, glide:220});
     return;
   }
+  /* 机关鱼：戳它没用，得用手势 */
+  if (B.on){
+    const db = Math.hypot(B.x - P.x, B.y - P.y);
+    const df = Math.hypot(F.x - P.x, F.y - P.y);
+    if (db < B.w * 0.5 && db < df){
+      G.cooldown = 0.4;
+      if (!B.hinted){
+        B.hinted = true;
+        miniToast(P.x, P.y - 26, '戳没用，要 ' + B.g.icon + ' ' + B.g.name);
+      }
+      return;
+    }
+  }
   const d = Math.hypot(F.x - P.x, F.y - P.y);
   if (d > F.hitR){
     // 连着摸空：它也会累，主动慢下来一会儿，别让人一直扑空
@@ -1325,6 +1392,7 @@ function levelUp(){
   F.x = W * (Math.random() > 0.5 ? 0.3 : 0.7);
   F.y = H * (0.35 + Math.random()*0.3);
   F.tx = F.x; F.ty = F.y; F.tmr = 0.3;
+  bossSchedule();                       // 新一关，机关鱼稍后登场
 
   if (G.mode === 'timed'){
     G.timeLimit = BASE_TIME + G.stage * TIME_STEP;
@@ -1341,7 +1409,7 @@ function winGame(){
   showOverlay({
     emoji: '🎉🐟',
     title: '摸鱼大师！',
-    desc: `十一种颜色全部解锁，小彩虹鱼已经会隐身、冲刺、装死、闪现了。<br>总分 <em>${G.score}</em>，摸了 <em>${G.touches}</em> 下，用时 <em>${fmt(G.elapsed)}</em>。`,
+    desc: `十一种颜色全部解锁，小彩虹鱼已经会隐身、冲刺、装死、闪现了。<br>总分 <em>${G.score}</em>，摸了 <em>${G.touches}</em> 下${G.bossKO ? `，斩了 <em>${G.bossKO}</em> 条机关鱼` : ''}，用时 <em>${fmt(G.elapsed)}</em>。`,
     rules: false,
     buttons: [
       {label:'🌊 再摸一会', sub:'无尽模式', mode:'endless', main:true},
@@ -1438,7 +1506,8 @@ function showOverlay({emoji, title, desc, rules, buttons}){
   ).join('');
   overlay.classList.remove('hide');
   // 遮罩出现时收起手、停掉鱼的警觉
-  P.active = false; P.down = false; hideHand();
+  P.active = false; P.down = false; PATH.down = false; hideHand();
+  bossReset();
 }
 function hideOverlay(){ overlay.classList.add('hide'); }
 function overlayHidden(){ return overlay.classList.contains('hide'); }
@@ -1475,6 +1544,7 @@ function startGame(mode){
   refreshDots();
   renderBuff();
   measure(); resetFishPos();
+  bossSchedule();
   hideOverlay();
   syncModeTag();
   updateHud(true);
@@ -1486,9 +1556,199 @@ function retryStage(){
   G.playing = true;
   G.timeLeft = G.timeLimit || BASE_TIME;
   timeFill.style.width = '100%';
+  bossSchedule();
   hideOverlay();
   updateHud(true);
   banner('就这一关，重来！', 1200);
+}
+
+/* ======================================================
+   机关鱼：六种手势
+   ====================================================== */
+const GESTURES = [
+  {id:'hslash', icon:'↔', name:'横刀切',  how:'左右横着划一刀',   score:18},
+  {id:'vslash', icon:'↕', name:'竖刀切',  how:'上下竖着切一刀',   score:18},
+  {id:'dslash', icon:'↗', name:'斜刀切',  how:'斜着来一刀',       score:16},
+  {id:'circle', icon:'🌀', name:'画个圈',  how:'围着它转一整圈',   score:24},
+  {id:'zigzag', icon:'⚡', name:'Z 字斩',  how:'来回折两下划个 Z', score:26},
+  {id:'rub',    icon:'🤲', name:'搓一搓',  how:'原地快速来回蹭',   score:20}
+];
+
+const B = {
+  on:false, g:null, x:0, y:0, tx:0, ty:0, tmr:0,
+  w:230, face:1, tilt:0, until:0, dur:9, nextAt:0, hinted:false
+};
+const PATH = { pts:[], down:false };
+
+function bossReset(){
+  B.on = false; B.g = null;
+  bossEl.classList.remove('on','shake');
+  bossTimer.style.width = '100%';
+}
+function bossSchedule(){
+  bossReset();
+  B.nextAt = (G.stage >= 3) ? tGlobal + 3.4 : 0;
+}
+function spawnBoss(){
+  if (!G.playing || G.paused || B.on || G.stage < 3) return;
+  const g = GESTURES[Math.floor(Math.random()*GESTURES.length)];
+  B.g = g; B.on = true; B.dur = 9; B.until = tGlobal + B.dur;
+  B.hinted = false;
+  B.w = Math.min(W * 0.46, 236);
+  B.x = W * (0.3 + Math.random()*0.4);
+  B.y = H * (0.28 + Math.random()*0.3);
+  B.tx = B.x; B.ty = B.y; B.tmr = 0.7;
+  B.face = Math.random() < 0.5 ? 1 : -1;
+  bossEl.style.width = B.w + 'px';
+  bossTag.innerHTML = `<b>${g.icon}</b>${g.name}`;
+  bossEl.classList.add('on');
+  bossTimer.style.width = '100%';
+  banner(`✨ 机关鱼来啦 ✨<br>对它来一记 <b style="color:#4356cf">${g.icon} ${g.name}</b>`, 1800);
+  sparkle(B.x, B.y, 12, true);
+  sfxBossIn();
+  renderBoss();
+}
+function renderBoss(){
+  bossEl.style.transform = `translate3d(${B.x - B.w/2}px, ${B.y - B.w*0.325}px, 0)`;
+  bossSvg.style.transform = `scaleX(${B.face}) rotate(${B.tilt}deg)`;
+  bossSvg.style.transformOrigin = '50% 50%';
+}
+function updateBoss(dt){
+  if (!B.on) return;
+  if (tGlobal >= B.until){
+    B.on = false; B.g = null;
+    bossEl.classList.remove('on');
+    miniToast(B.x, B.y - 20, '它溜了…');
+    return;
+  }
+  B.tmr -= dt;
+  if (B.tmr <= 0){
+    const m = B.w * 0.45;
+    B.tx = m + Math.random() * Math.max(1, W - m*2);
+    B.ty = m + Math.random() * Math.max(1, H - m*2);
+    B.tmr = 1.8 + Math.random()*1.4;
+  }
+  const dx = B.tx - B.x, dy = B.ty - B.y, d = Math.hypot(dx, dy) || 1;
+  const step = Math.min(26*dt, d);         // 慢悠悠，好下手
+  B.x += dx/d*step; B.y += dy/d*step;
+  if (Math.abs(dx) > 3) B.face = dx > 0 ? 1 : -1;
+  B.tilt = Math.max(-8, Math.min(8, -dy*0.1));
+  bossTimer.style.width = Math.max(0, (B.until - tGlobal) / B.dur * 100) + '%';
+  renderBoss();
+}
+
+/* ---------- 手势轨迹 ---------- */
+function pathReset(x, y){
+  PATH.down = true;
+  PATH.pts = [{x, y, t: performance.now()}];
+}
+function pathAdd(x, y){
+  if (!PATH.down) return;
+  const pts = PATH.pts, last = pts[pts.length-1];
+  if (!last) return;
+  if (Math.hypot(x - last.x, y - last.y) < 5) return;
+  pts.push({x, y, t: performance.now()});
+  if (pts.length > 90) pts.shift();
+}
+function analyzeGesture(){
+  const pts = PATH.pts;
+  PATH.down = false;
+  PATH.pts = [];
+  if (pts.length < 4) return null;
+  const dur = pts[pts.length-1].t - pts[0].t;
+  if (dur < 60 || dur > 1500) return null;
+
+  let len = 0, minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  const segs = [];
+  for (let i = 0; i < pts.length; i++){
+    minX = Math.min(minX, pts[i].x); maxX = Math.max(maxX, pts[i].x);
+    minY = Math.min(minY, pts[i].y); maxY = Math.max(maxY, pts[i].y);
+    if (i > 0){
+      const sx = pts[i].x - pts[i-1].x, sy = pts[i].y - pts[i-1].y;
+      const sl = Math.hypot(sx, sy);
+      len += sl;
+      if (sl >= 8) segs.push({sx, sy, sl});
+    }
+  }
+  const dx = pts[pts.length-1].x - pts[0].x;
+  const dy = pts[pts.length-1].y - pts[0].y;
+  const dist = Math.hypot(dx, dy);
+  const straight = len > 0 ? dist / len : 0;
+
+  // 画圈：累计转角
+  let sweep = 0;
+  for (let i = 1; i < pts.length - 1; i++){
+    const a = pts[i-1], b = pts[i], c = pts[i+1];
+    const v1x = b.x-a.x, v1y = b.y-a.y, v2x = c.x-b.x, v2y = c.y-b.y;
+    if (Math.hypot(v1x, v1y) < 4 || Math.hypot(v2x, v2y) < 4) continue;
+    const ang = Math.atan2(v2y, v2x) - Math.atan2(v1y, v1x);
+    sweep += Math.atan2(Math.sin(ang), Math.cos(ang));
+  }
+  if (Math.abs(sweep) > 4.5 && len > 210 && straight < 0.6) return 'circle';
+
+  // 方向反转次数（折线 / 来回搓）
+  let rev = 0, maxSeg = 0, prevSign = 0;
+  for (const s of segs){
+    maxSeg = Math.max(maxSeg, s.sl);
+    const dom = Math.abs(s.sx) >= Math.abs(s.sy) ? s.sx : s.sy;
+    const sign = dom > 0 ? 1 : -1;
+    if (prevSign && sign !== prevSign) rev++;
+    prevSign = sign;
+  }
+  const bw = maxX - minX, bh = maxY - minY;
+  if (rev >= 4 && len > 140 && Math.max(bw, bh) < 200 && dur > 120) return 'rub';
+  if (rev >= 2 && len > 230 && maxSeg > 55) return 'zigzag';
+
+  // 直线刀：看方向
+  if (straight > 0.72 && len > 110){
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (ax >= ay * 2.1) return 'hslash';
+    if (ay >= ax * 2.1) return 'vslash';
+    return 'dslash';
+  }
+  return null;
+}
+
+function onGesture(type){
+  if (!type || !B.on) return;
+  if (type === B.g.id){ bossKill(); return; }
+  bossEl.classList.remove('shake');
+  void bossEl.offsetWidth;
+  bossEl.classList.add('shake');
+  setTimeout(()=> bossEl.classList.remove('shake'), 240);
+  miniToast(P.x, P.y - 28, '手势不对，要 ' + B.g.icon + B.g.name);
+  tone(392, 0.12, {type:'square', vol:0.05, glide:300});
+}
+
+function bossKill(){
+  const g = B.g;
+  const near = Math.hypot(B.x - P.x, B.y - P.y) < B.w * 0.8;
+  const add = g.score + (near ? 6 : 0);
+  G.score += add;
+  G.bossKO += 1;
+  if (G.mode === 'timed' && !G.endless && G.timeLimit){
+    G.timeLeft = Math.min(G.timeLimit, G.timeLeft + 2);
+  }
+  popScore(B.x, B.y - 10, '+' + add);
+  if (near) popScore(B.x + 46, B.y + 30, '精准斩 +6');
+  sparkle(B.x, B.y, 20, false);
+  rippleAt(B.x, B.y);
+  banner(`${g.icon} ${g.name}！ <b style="color:#2fbf8f">+${add} 分</b>`, 1200);
+  sfxBossKill();
+  bossEl.classList.remove('on');
+  B.on = false; B.g = null;
+  updateHud(true);
+  if (!G.endless && stageProgress() >= stageGoal()) levelUp();
+}
+function sfxBossIn(){
+  ensureAudio();
+  tone(660, 0.18, {type:'triangle', vol:0.11});
+  tone(990, 0.26, {type:'sine', vol:0.07, delay:0.14});
+}
+function sfxBossKill(){
+  ensureAudio();
+  [784, 1046, 1568].forEach((f, i)=> tone(f, 0.16, {type:'triangle', vol:0.13, delay:i*0.07}));
+  tone(2093, 0.4, {type:'sine', vol:0.05, delay:0.2});
 }
 
 /* ======================================================
@@ -1500,12 +1760,14 @@ stageEl.addEventListener('pointerdown', e=>{
   if (!overlayHidden()) return;          // 遮罩上的按钮不穿透到池塘
   P.down = true;
   setPointerFromEvent(e);
+  pathReset(P.x, P.y);                   // 开始记录手势轨迹
   tryPet();
 }, {passive:false});
 
 stageEl.addEventListener('pointermove', e=>{
   if (!overlayHidden()) return;
   setPointerFromEvent(e);
+  pathAdd(P.x, P.y);
   if (P.down) tryPet();
 });
 
@@ -1514,10 +1776,14 @@ stageEl.addEventListener('pointerenter', e=>{
   if ((e.pointerType || 'mouse') === 'mouse') setPointerFromEvent(e);
 });
 stageEl.addEventListener('pointerleave', e=>{
-  if ((e.pointerType || 'mouse') === 'mouse'){ P.active = false; hideHand(); P.down = false; }
+  if ((e.pointerType || 'mouse') === 'mouse'){ P.active = false; hideHand(); P.down = false; PATH.down = false; }
 });
 window.addEventListener('pointerup', ()=>{
   P.down = false;
+  if (PATH.down){
+    const gType = analyzeGesture();
+    if (gType) onGesture(gType);
+  }
   if (P.type !== 'mouse'){ P.active = false; hideHand(); }
 });
 window.addEventListener('contextmenu', e=> e.preventDefault());
