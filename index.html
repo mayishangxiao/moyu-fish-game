@@ -389,6 +389,7 @@ body{
 .btn:active{transform:scale(.96);}
 .btn.primary{background:linear-gradient(160deg,#54cfe6,#2aa3c4);color:#fff;box-shadow:0 10px 20px -10px rgba(42,163,196,.9);}
 .btn.icon{flex:none;width:52px;}
+.btn.icon .lbl{display:none;}
 
 /* ================= 遮罩 / 开始 / 结算 ================= */
 .overlay{
@@ -585,13 +586,24 @@ body{
   .row .v{font-size:10px;white-space:nowrap;flex:none;}
   .bar{height:7px;margin:4px 0 0;}
   .buff-row{display:none;}
-  .btns{gap:4px;}
-  .btn{padding:7px 7px;font-size:10.5px;border-radius:10px;}
-  .btn.icon{width:32px;}
   .banner{max-width:88%;padding:10px 14px;font-size:16px;border-radius:16px;}
   .banner-buff{font-size:11.5px;padding:3px 9px;margin-top:6px;white-space:nowrap;}
   .boss .tag{font-size:10.5px;padding:3px 8px;top:-28px;gap:4px;}
   .boss .tag b{font-size:14px;}
+}
+
+/* ================= 手机：顶栏拆成两行，按钮做大 ================= */
+@media (max-width:600px){
+  .panel{flex-wrap:wrap;row-gap:7px;}
+  .btns{flex:1 0 100%;order:3;justify-content:space-between;gap:8px;margin:0;}
+  .coin-chip{flex:none;font-size:14px;padding:9px 12px;border-radius:14px;}
+  .btn.icon{
+    width:auto;min-width:82px;height:42px;padding:0 13px;font-size:14px;
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  }
+  .btn.icon .lbl{display:inline;}
+  .btn.primary{flex:1 1 auto;height:42px;font-size:15px;border-radius:14px;letter-spacing:1px;}
+  .btn.icon.badge::after{top:1px;right:1px;width:9px;height:9px;}
 }
 </style>
 </head>
@@ -756,8 +768,8 @@ body{
 
     <div class="btns">
       <span class="coin-chip" id="coinChip">🪙 0</span>
-      <button class="btn icon" id="btnHome" title="鱼窝">🏠</button>
-      <button class="btn icon" id="btnSound" title="音效">🔊</button>
+      <button class="btn icon" id="btnHome" title="鱼窝">🏠<span class="lbl">鱼窝</span></button>
+      <button class="btn icon" id="btnSound" title="音效">🔊<span class="lbl">音效</span></button>
       <button class="btn primary" id="btnRestart">重新摸</button>
     </div>
   </aside>
@@ -811,12 +823,39 @@ function timeLimitFor(stage){
 }
 
 /* ---------- 台词（正常语气，别太黏人） ---------- */
-const LINES = [
-  '又被摸到了','咕噜咕噜…','你手挺快','跑！','我在那边','抓不到我','又一下','这条鱼今天很忙',
-  '正在摸鱼中','老板没看见吧','工位底下偷偷的','周报还没写呢','这会开太久了','再摸会加分','先躲一下','游走了',
-  '尾巴有点痒','水里挺舒服','你追不上','换口气再来','鱼也是要休息的','别急，等我游回来'
+/* 一、被摸到/躲闪（鱼自己的话） */
+const LINES_FISH = [
+  '又被摸到了','咕噜咕噜…','你手挺快','跑！','我在那边','抓不到我','又一下','今天有点忙',
+  '再躲一下','尾巴有点痒','水里挺舒服','你追不上我','换口气再来','我也要休息','等我游回来',
+  '这一下算你准','不跑，给你摸','手别抖','被你摸熟了','往这边游了','摸到就加一分'
 ];
-const COMBO_LINES = ['手速可以啊','连摸这么多下','你是专业摸鱼的','停不下来了吧','这一关快过了'];
+/* 二、上班的抱怨（打工人视角） */
+const LINES_WORK = [
+  '老板走过来了','先切回表格','周报还没写完','这会开太久','需求又改了','群里有人@你',
+  '今晚又要加班','甲方说要改','明天就上线','KPI 还差一点','团建能不去吗','表格又崩了',
+  '邮件回不完','打印机卡纸','工位有点挤','别让主管看见','带薪摸鱼中','摸完这段就干活',
+  '再摸三分钟','涨薪想都别想','下班还有两小时','打工人的命','述职还没准备','会议纪要没写',
+  '这版又说不行','改到第八版了','习惯了，不生气','厕所里躲一会'
+];
+/* 三、开心的事 */
+const LINES_HAPPY = [
+  '周五了！','明天不用打卡','发工资了','钱到账了','放假通知下来了','今天不用开会',
+  '咖啡续上了','奶茶点到了','外卖到了','票抢到了','老板出差去了','需求砍了一半',
+  '提前下班','食堂有排骨','地铁有座了','今天零失误','心情挺好','摸鱼也有收获',
+  '晚上回家打游戏','周末有安排'
+];
+/* 四、生活碎片和杂话 */
+const LINES_LIFE = [
+  '外面下雨了','猫又踩键盘','手机快没电','闹钟没响','公交刚好来','太阳挺好',
+  '昨晚没睡够','中午吃什么','想吃火锅','夜里降温了','工牌忘带了','袜子不成对',
+  '摸够就过关','这关快了','手感不错','接着摸别停'
+];
+const LINES = LINES_FISH.concat(LINES_WORK, LINES_HAPPY, LINES_LIFE);
+const COMBO_LINES = [
+  '手速可以啊','连摸这么多下','你是专业摸鱼的','停不下来了吧','这一关快过了',
+  '老板在也不用停','这手速该加薪','摸出节奏了','稳得离谱','比开会好玩多了',
+  '再来几十下','这波很顺','手指有点酸','摸得停不下来'
+];
 
 /* ---------- DOM ---------- */
 const stageEl = document.getElementById('stage');
@@ -1715,9 +1754,33 @@ function petFish(){
   if (!G.endless && stageProgress() >= stageGoal()) levelUp();
 }
 
+const LINES_MIX = LINES_FISH.concat(LINES_LIFE);
+let lastLine = '';
+/* 洗牌式抽取：一轮之内不会重复，不会连着说同一句 */
+const lineDecks = new Map();
+function pickLine(arr){
+  let d = lineDecks.get(arr);
+  if (!d || !d.length){
+    d = arr.slice();
+    for (let i = d.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = d[i]; d[i] = d[j]; d[j] = tmp;
+    }
+    if (d.length > 2 && d[d.length - 1] === lastLine){
+      const tmp = d[d.length - 1]; d[d.length - 1] = d[0]; d[0] = tmp;
+    }
+    lineDecks.set(arr, d);
+  }
+  const t = d.pop();
+  lastLine = t;
+  return t;
+}
 function sayLine(){
-  if (G.combo >= 6 && Math.random() < 0.55) return COMBO_LINES[Math.floor(Math.random()*COMBO_LINES.length)];
-  return LINES[Math.floor(Math.random()*LINES.length)];
+  if (G.combo >= 6 && Math.random() < 0.5) return pickLine(COMBO_LINES);
+  const r = Math.random();
+  if (r < 0.45) return pickLine(LINES_WORK);     // 上班的抱怨
+  if (r < 0.75) return pickLine(LINES_HAPPY);    // 开心的事
+  return pickLine(LINES_MIX);                    // 鱼自己的话和生活碎片
 }
 function talk(text){
   talkEl.textContent = text;
